@@ -390,3 +390,21 @@ This document records approved architectural decisions, tool choices, dependency
 
 - **Decision / record:** Phases 1–4 complete; Phase 5 technical implementation and testing complete (15/16 steps). Documentation, credential exclusion review and local Git checkpoint remain pending. Preserve eight tables, existing stack and 15 phases; additional expenditure ₹0. Phase 6 Restaurant Management starts only after final freeze and developer approval. No GitHub push without approval. Production hardening, dedicated test DB, automated frontend tests and business ownership checks remain pending.
 
+---
+
+## DEC-047: Local Git checkpoint and limited credential verification (2026-12-16)
+
+- **Verification:** Git exclusions for application-local.properties, node_modules, dist and target passed. File inventory was reviewed; an unnecessary empty file was removed. The main application.properties database password uses an environment variable placeholder.
+- **Limitation:** The preliminary credential scan flagged 23 locations; the broader content review was not completed. This is not a comprehensive secret audit. Complete the review before public publication.
+- **Checkpoint:** First local root commit `d1829f5` on branch `main`, message: Complete QuickBite foundation and full-stack authentication through Phase 5. Git reported 93 files changed and 14,269 insertions. Subsequent `git status --short` returned no output.
+- **Publication:** No GitHub push performed. Windows LF/CRLF warnings did not prevent the commit.
+
+---
+
+## DEC-048: Phase 5 local acceptance and Phase 6 handoff (2026-12-16)
+
+- **Decision / record:** Phase 5 technical acceptance and initial local Git checkpoint are complete. This supersedes the pending checkpoint status in DEC-046. Phase 5 is accepted within its local development scope; final documentation synchronization and documentation-only commit remain pending.
+- **Evidence:** 83 backend tests passed with zero failures, errors or skips; backend startup, frontend production build and developer-confirmed browser integration checks passed.
+- **Continuity:** Preserve the eight-table schema, approved technology stack, session-based security, API response contract and 15-phase roadmap. No new dependencies or additional expenditure.
+- **Next phase:** Phase 6 — Restaurant Management, after documentation closure and explicit developer approval. Inspect the existing Restaurant entity, repository and security configuration before implementation.
+- **Limitations:** Production hardening, comprehensive credential review, dedicated test database, automated frontend tests and business ownership checks remain pending. Do not publish to GitHub without approval.
