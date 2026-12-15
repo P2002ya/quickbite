@@ -1,0 +1,67 @@
+
+import axiosClient from './axiosClient'
+
+import {
+  getCsrfHeaders,
+  clearCsrfToken,
+  refreshCsrfToken,
+} from './csrfService'
+
+// Register a new customer
+export async function registerUser(userData) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.post(
+    '/auth/register',
+    userData,
+    { headers }
+  )
+
+  return response.data
+}
+
+// Authenticate an existing user
+export async function loginUser(credentials) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.post(
+    '/auth/login',
+    credentials,
+    { headers }
+  )
+
+  await refreshTokenAfterAuthChange()
+
+  return response.data
+}
+
+// Retrieve the currently authenticated user
+export async function getCurrentUser() {
+  const response = await axiosClient.get('/auth/me')
+
+  return response.data
+}
+
+// End the authenticated session
+export async function logoutUser() {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.post(
+    '/auth/logout',
+    null,
+    { headers }
+  )
+
+  await refreshTokenAfterAuthChange()
+
+  return response.data
+}
+
+// Refresh CSRF token after login or logout
+async function refreshTokenAfterAuthChange() {
+  try {
+    await refreshCsrfToken()
+  } catch {
+    clearCsrfToken()
+  }
+}

@@ -1,0 +1,80 @@
+package com.quickbite;
+
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+class QuickbiteApplicationTests {
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Test
+    void contextLoads() {
+        assertThat(entityManager).isNotNull();
+    }
+
+    @Test
+    void verifyEightTablesAndEntityMetamodel() {
+        Set<String> expectedTables = Set.of(
+            "users",
+            "restaurants",
+            "categories",
+            "food_items",
+            "cart",
+            "cart_items",
+            "orders",
+            "order_items"
+        );
+
+        @SuppressWarnings("unchecked")
+        List<String> actualTables = entityManager.createNativeQuery(
+            "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE()"
+        ).getResultList();
+
+        Set<String> actualTableSet = actualTables.stream()
+            .map(String::toLowerCase)
+            .collect(Collectors.toSet());
+
+        assertThat(actualTableSet).containsExactlyInAnyOrderElementsOf(expectedTables);
+        assertThat(entityManager.getMetamodel().getEntities()).hasSize(8);
+    }
+
+    @Test
+    void verifyUniqueAndForeignKeyConstraintsExist() {
+        @SuppressWarnings("unchecked")
+        List<String> constraints = entityManager.createNativeQuery(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS " +
+            "WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE IN ('UNIQUE', 'FOREIGN KEY')"
+        ).getResultList();
+
+        Set<String> constraintSet = constraints.stream()
+            .map(String::toLowerCase)
+            .collect(Collectors.toSet());
+
+        assertThat(constraintSet).contains(
+            "uk_users_email",
+            "uk_categories_name",
+            "uk_cart_user_id",
+            "uk_cart_items_cart_food",
+            "fk_food_items_restaurant",
+            "fk_food_items_category",
+            "fk_cart_user",
+            "fk_cart_restaurant",
+            "fk_cart_items_cart",
+            "fk_cart_items_food_item",
+            "fk_orders_user",
+            "fk_orders_restaurant",
+            "fk_order_items_order",
+            "fk_order_items_food_item"
+        );
+    }
+}

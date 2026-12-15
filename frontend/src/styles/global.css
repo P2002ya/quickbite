@@ -1,0 +1,343 @@
+
+/* ========================================
+   QUICKBITE - GLOBAL DESIGN SYSTEM
+   ======================================== */
+
+:root {
+  /* Brand colours */
+  --qb-primary: #f97316;
+  --qb-primary-dark: #c2410c;
+  --qb-primary-hover: #9a3412;
+  --qb-primary-light: #ffedd5;
+
+  /* Backgrounds */
+  --qb-background: #fff7ed;
+  --qb-surface: #ffffff;
+
+  /* Text colours */
+  --qb-text: #1f2937;
+  --qb-text-muted: #6b7280;
+
+  /* Status colours */
+  --qb-success: #15803d;
+  --qb-danger: #b91c1c;
+  --qb-warning: #b45309;
+  --qb-info: #1d4ed8;
+
+  /* Borders */
+  --qb-border: #e5e7eb;
+  --qb-border-dark: #d1d5db;
+
+  /* Typography */
+  --qb-font-family: system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+
+  /* Border radius */
+  --qb-radius-sm: 6px;
+  --qb-radius-md: 10px;
+  --qb-radius-lg: 16px;
+  --qb-radius-xl: 24px;
+
+  /* Spacing */
+  --qb-space-xs: 4px;
+  --qb-space-sm: 8px;
+  --qb-space-md: 16px;
+  --qb-space-lg: 24px;
+  --qb-space-xl: 32px;
+  --qb-space-2xl: 48px;
+
+  /* Shadows */
+  --qb-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --qb-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --qb-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.12);
+
+  /* Animation */
+  --qb-transition: 0.2s ease;
+}
+
+/* ========================================
+   BASE STYLES
+   ======================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--qb-font-family);
+  color: var(--qb-text);
+  background-color: var(--qb-background);
+  line-height: 1.6;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--qb-text);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--qb-primary-dark);
+  text-decoration: none;
+  transition: color var(--qb-transition);
+}
+
+a:hover {
+  color: var(--qb-primary-hover);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* ========================================
+   APPLICATION LAYOUT
+   ======================================== */
+
+.qb-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.qb-app > header,
+.qb-app > footer {
+  flex-shrink: 0;
+}
+
+.qb-app-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.qb-page {
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.qb-loading-page {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 200px;
+}
+
+.qb-section {
+  padding: var(--qb-space-2xl) 0;
+}
+
+/* ========================================
+   BRAND
+   ======================================== */
+
+.qb-brand {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--qb-text);
+}
+
+.qb-brand-accent {
+  color: var(--qb-primary-dark);
+}
+
+/* ========================================
+   BUTTONS
+   ======================================== */
+
+.qb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qb-space-sm);
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--qb-radius-md);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color var(--qb-transition),
+    color var(--qb-transition),
+    border-color var(--qb-transition);
+}
+
+.qb-btn-primary {
+  background-color: var(--qb-primary-dark);
+  border-color: var(--qb-primary-dark);
+  color: #ffffff;
+}
+
+.qb-btn-primary:hover:not(:disabled) {
+  background-color: var(--qb-primary-hover);
+  border-color: var(--qb-primary-hover);
+  color: #ffffff;
+}
+
+.qb-btn-outline {
+  background-color: transparent;
+  border-color: var(--qb-primary-dark);
+  color: var(--qb-primary-dark);
+}
+
+.qb-btn-outline:hover:not(:disabled) {
+  background-color: var(--qb-primary-dark);
+  color: #ffffff;
+}
+
+.qb-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.qb-btn-full {
+  width: 100%;
+}
+
+/* ========================================
+   CARDS
+   ======================================== */
+
+.qb-card {
+  background-color: var(--qb-surface);
+  border: 1px solid var(--qb-border);
+  border-radius: var(--qb-radius-lg);
+  box-shadow: var(--qb-shadow-sm);
+  padding: var(--qb-space-lg);
+}
+
+/* ========================================
+   FORM CONTROLS
+   ======================================== */
+
+.qb-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--qb-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.qb-input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  background-color: var(--qb-surface);
+  border: 1px solid var(--qb-border-dark);
+  border-radius: var(--qb-radius-md);
+  color: var(--qb-text);
+  font-size: 1rem;
+  transition:
+    border-color var(--qb-transition),
+    box-shadow var(--qb-transition);
+}
+
+.qb-input::placeholder {
+  color: var(--qb-text-muted);
+}
+
+.qb-input:focus {
+  border-color: var(--qb-primary-dark);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+}
+
+.qb-input-error {
+  border-color: var(--qb-danger);
+}
+
+.qb-error-text {
+  display: block;
+  margin-top: 5px;
+  color: var(--qb-danger);
+  font-size: 0.85rem;
+}
+
+/* ========================================
+   UTILITY CLASSES
+   ======================================== */
+
+.qb-text-primary {
+  color: var(--qb-primary-dark);
+}
+
+.qb-text-muted {
+  color: var(--qb-text-muted);
+}
+
+.qb-bg-surface {
+  background-color: var(--qb-surface);
+}
+
+.qb-bg-light {
+  background-color: var(--qb-background);
+}
+
+/* ========================================
+   ACCESSIBILITY
+   ======================================== */
+
+:focus-visible {
+  outline: 2px solid var(--qb-primary-dark);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ========================================
+   RESPONSIVE STYLING
+   ======================================== */
+
+@media (max-width: 576px) {
+  .qb-card {
+    padding: var(--qb-space-md);
+  }
+
+  .qb-section {
+    padding: var(--qb-space-xl) 0;
+  }
+
+  .qb-brand {
+    font-size: 1.5rem;
+  }
+}

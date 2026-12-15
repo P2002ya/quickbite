@@ -1,0 +1,166 @@
+
+/* ========================================
+   QUICKBITE - AUTHENTICATION STYLES
+   ======================================== */
+
+/* Authentication page layout */
+
+.qb-auth-page {
+  display: flex;
+  align-items: center;
+  padding: var(--qb-space-2xl) 0;
+}
+
+/* Login and registration cards */
+
+.qb-auth-card {
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--qb-space-xl);
+  border-radius: var(--qb-radius-lg);
+  box-shadow: var(--qb-shadow-md);
+}
+
+.qb-login-card {
+  max-width: 480px;
+}
+
+.qb-register-card {
+  max-width: 640px;
+}
+
+/* Authentication heading */
+
+.qb-auth-card h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.qb-auth-card .qb-brand {
+  display: inline-block;
+  font-size: 2rem;
+}
+
+/* Form controls */
+
+.qb-auth-card .qb-input {
+  min-height: 48px;
+}
+
+.qb-auth-card textarea.qb-input {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.qb-auth-card .qb-btn {
+  min-height: 48px;
+}
+
+.qb-auth-card .qb-input:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+}
+
+/* Show password checkbox */
+
+.qb-auth-card .form-check-input {
+  cursor: pointer;
+}
+
+.qb-auth-card .form-check-input:checked {
+  background-color: var(--qb-primary-dark);
+  border-color: var(--qb-primary-dark);
+}
+
+.qb-auth-card .form-check-input:focus {
+  border-color: var(--qb-primary-dark);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+}
+
+.qb-auth-card .form-check-label {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+/* Authentication links */
+
+.qb-auth-card a:not(.qb-brand) {
+  font-weight: 600;
+}
+
+.qb-auth-card a:not(.qb-brand):hover {
+  text-decoration: underline;
+}
+
+/* Notifications and validation messages */
+
+.qb-auth-card .alert {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.qb-auth-card .alert > span {
+  min-width: 0;
+}
+
+.qb-auth-card .alert .btn-close {
+  flex-shrink: 0;
+}
+
+.qb-auth-card .qb-error-text {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Tablet styling */
+
+@media (max-width: 767.98px) {
+  .qb-auth-page {
+    padding: var(--qb-space-xl) 0;
+  }
+
+  .qb-auth-card {
+    padding: var(--qb-space-lg);
+  }
+}
+
+/* Mobile styling */
+
+@media (max-width: 575.98px) {
+  .qb-auth-page {
+    padding: var(--qb-space-lg) 0;
+  }
+
+  .qb-auth-card {
+    padding: var(--qb-space-md);
+    border-radius: var(--qb-radius-md);
+  }
+
+  .qb-auth-card h1 {
+    font-size: 1.5rem;
+  }
+
+  .qb-auth-card .qb-brand {
+    font-size: 1.75rem;
+  }
+
+  .qb-auth-card .qb-input {
+    font-size: 1rem;
+  }
+
+  .qb-auth-card .alert {
+    font-size: 0.85rem;
+  }
+}
+
+/* Small mobile screens */
+
+@media (max-width: 359.98px) {
+  .qb-auth-card {
+    padding: 14px;
+  }
+
+  .qb-auth-card h1 {
+    font-size: 1.35rem;
+  }
+}
