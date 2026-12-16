@@ -1,0 +1,248 @@
+
+/* ========================================
+   QUICKBITE - RESTAURANT CARD
+   ======================================== */
+
+.qb-restaurant-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--qb-surface);
+  border: 1px solid var(--qb-border);
+  border-radius: var(--qb-radius-xl);
+  box-shadow: var(--qb-shadow-sm);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Restaurant photograph */
+
+.qb-restaurant-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--qb-primary-light);
+}
+
+.qb-restaurant-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+/* Open / closed badge */
+
+.qb-restaurant-card__status {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: var(--qb-shadow-sm);
+}
+
+.qb-restaurant-card__status--open {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.qb-restaurant-card__status--closed {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.qb-restaurant-card__status-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Card body */
+
+.qb-restaurant-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+}
+
+.qb-restaurant-card__title {
+  margin: 0 0 6px;
+  color: var(--qb-text);
+  font-size: 1.2rem;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.qb-restaurant-card__cuisine {
+  margin: 0;
+  color: var(--qb-primary-dark);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Rating */
+
+.qb-restaurant-card__rating {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  min-width: 54px;
+  height: 32px;
+  padding: 0 9px;
+  color: #166534;
+  background: #f0fdf4;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.qb-restaurant-card__rating span:first-child {
+  color: #ca8a04;
+}
+
+/* Location and description */
+
+.qb-restaurant-card__location {
+  margin: 14px 0 10px;
+  color: var(--qb-text-muted);
+  font-size: 0.88rem;
+}
+
+.qb-restaurant-card__description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 12px;
+  color: var(--qb-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.qb-restaurant-card__address {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 14px;
+  color: var(--qb-text-muted);
+  font-size: 0.82rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Card footer */
+
+.qb-restaurant-card__footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--qb-border);
+}
+
+.qb-restaurant-card__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--qb-radius-md);
+  color: #fff;
+  background: var(--qb-primary-dark);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.qb-restaurant-card__link:hover {
+  color: #fff;
+  background: var(--qb-primary-hover);
+}
+
+.qb-restaurant-card__link:focus-visible {
+  outline: 3px solid var(--qb-primary);
+  outline-offset: 3px;
+}
+
+/* Desktop hover effect */
+
+@media (hover: hover) and (pointer: fine) {
+  .qb-restaurant-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--qb-shadow-lg);
+  }
+
+  .qb-restaurant-card:hover
+  .qb-restaurant-card__image {
+    transform: scale(1.045);
+  }
+}
+
+/* Tablet */
+
+@media (max-width: 991.98px) {
+  .qb-restaurant-card__body {
+    padding: 18px;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 575.98px) {
+  .qb-restaurant-card {
+    border-radius: var(--qb-radius-lg);
+  }
+
+  .qb-restaurant-card__media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .qb-restaurant-card__body {
+    padding: 16px;
+  }
+
+  .qb-restaurant-card__title {
+    font-size: 1.1rem;
+  }
+
+  .qb-restaurant-card__status {
+    top: 10px;
+    left: 10px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .qb-restaurant-card,
+  .qb-restaurant-card__image,
+  .qb-restaurant-card__link {
+    transition: none;
+  }
+
+  .qb-restaurant-card:hover {
+    transform: none;
+  }
+
+  .qb-restaurant-card:hover
+  .qb-restaurant-card__image {
+    transform: none;
+  }
+}

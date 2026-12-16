@@ -8,6 +8,15 @@ import Register from '../pages/auth/Register'
 import CustomerHome from '../pages/customer/CustomerHome'
 import AdminHome from '../pages/admin/AdminHome'
 
+// Phase 6 - Public restaurant pages
+import RestaurantListPage from '../pages/restaurant/RestaurantListPage'
+import RestaurantDetailsPage from '../pages/restaurant/RestaurantDetailsPage'
+
+// Phase 6 - ADMIN restaurant management
+import AdminRestaurantPage from '../pages/admin/AdminRestaurantPage'
+import CreateRestaurantPage from '../pages/admin/CreateRestaurantPage'
+import EditRestaurantPage from '../pages/admin/EditRestaurantPage'
+
 import Unauthorized from '../pages/Unauthorized'
 import NotFound from '../pages/NotFound'
 
@@ -34,6 +43,20 @@ function AppRoutes() {
         element={<Register />}
       />
 
+      {/* Public restaurant listing */}
+
+      <Route
+        path="/restaurants"
+        element={<RestaurantListPage />}
+      />
+
+      {/* Public restaurant details */}
+
+      <Route
+        path="/restaurants/:id"
+        element={<RestaurantDetailsPage />}
+      />
+
       {/* Customer protected route */}
 
       <Route
@@ -45,13 +68,46 @@ function AppRoutes() {
         }
       />
 
-      {/* Admin protected route */}
+      {/* ADMIN dashboard */}
 
       <Route
         path="/admin"
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
             <AdminHome />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ADMIN restaurant management */}
+
+      <Route
+        path="/admin/restaurants"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminRestaurantPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ADMIN create restaurant */}
+
+      <Route
+        path="/admin/restaurants/new"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <CreateRestaurantPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ADMIN edit restaurant */}
+
+      <Route
+        path="/admin/restaurants/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <EditRestaurantPage />
           </ProtectedRoute>
         }
       />

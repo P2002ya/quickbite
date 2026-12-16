@@ -142,3 +142,20 @@ For each implementation step, identify relevant files, inspect existing code, ex
 - Additional expenditure: ₹0.
 
 This dated handoff is historical once superseded by the latest verified checkpoint in docs/PROGRESS.md. Do not use it to restart completed work.
+
+## Mandatory GitHub Synchronization Rules — Approved 2026-12-16
+
+1. Preserve the existing Git history, architecture, database, security rules and 15-phase roadmap. Never force-push or reset history without approval.
+2. Verify the Git branch, remote and GitHub repository before each phase.
+3. Before completing a phase, verify backend tests, frontend build, integration, responsive UI and working images.
+4. Update PROGRESS.md, DECISION-LOG.md and relevant documentation. Update README.md only when necessary.
+5. Review Git changes and check for secrets before committing.
+6. Stage verified changes, commit locally and verify the working tree.
+7. Request explicit approval before pushing to GitHub.
+8. Fetch remote changes and resolve conflicts safely before pushing. Never force-push by default.
+9. Verify GitHub synchronization after pushing.
+10. Provide a phase completion report and wait for approval before starting the next phase.
+
+Repository: https://github.com/P2002ya/quickbite
+
+These rules supplement all existing instructions.

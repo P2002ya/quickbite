@@ -118,3 +118,20 @@ Phases 1–4 are completed. Phase 5 authentication UI implementation and local i
 Phase 6 — Restaurant Management is next, only after the Phase 5 completion gate and explicit developer approval. Consult the latest PROGRESS.md and DEVELOPMENT-ROADMAP.md rather than treating this dated handoff as a permanent status.
 
 Production HTTPS and cookie configuration, rate limiting, session revocation, controlled production admin provisioning, dedicated test database, automated frontend tests and broader security/accessibility review remain pending. No new paid tooling or architecture changes are authorized by this document.
+
+## Mandatory GitHub Synchronization Rules — Approved 2026-12-16
+
+1. Preserve the existing Git history, architecture, database, security rules and 15-phase roadmap. Never force-push or reset history without approval.
+2. Verify the Git branch, remote and GitHub repository before each phase.
+3. Before completing a phase, verify backend tests, frontend build, integration, responsive UI and working images.
+4. Update PROGRESS.md, DECISION-LOG.md and relevant documentation. Update README.md only when necessary.
+5. Review Git changes and check for secrets before committing.
+6. Stage verified changes, commit locally and verify the working tree.
+7. Request explicit approval before pushing to GitHub.
+8. Fetch remote changes and resolve conflicts safely before pushing. Never force-push by default.
+9. Verify GitHub synchronization after pushing.
+10. Provide a phase completion report and wait for approval before starting the next phase.
+
+Repository: https://github.com/P2002ya/quickbite
+
+These rules supplement all existing instructions.

@@ -1471,3 +1471,40 @@ Commit message: Complete QuickBite foundation and full-stack authentication thro
 Git exclusions verified for local database configuration, node_modules, dist and target. The database password in application.properties uses an environment variable placeholder. The broader credential scan flagged 23 locations and was only partially reviewed; this is not a comprehensive secret audit. Complete credential review before public publication. Windows LF/CRLF warnings did not prevent the commit.
 
 The clean working tree result applies to the implementation checkpoint, not subsequent documentation edits. Save this replacement, synchronize remaining closure records and verify the documentation-only commit before starting Phase 6 with developer approval. No architecture, schema or roadmap changes are authorized by this closure.
+
+### Phase 6 — Restaurant Management checkpoint (2026-12-17)
+
+Status: COMPLETED - 17 of 17 steps. Frontend build, 112 backend tests, UI checks and staged security checks passed.
+
+#### Implemented
+- Public restaurant listing, search and details pages.
+- ADMIN restaurant listing and management.
+- ADMIN restaurant creation and editing using a reusable React form.
+- ADMIN restaurant open/close controls.
+- Session-based ADMIN authorization and CSRF-protected write requests.
+- Five local illustrative restaurant images.
+- Cuisine-aware restaurant image selection with fallback.
+- Homepage and ADMIN dashboard navigation improvements.
+- Responsive public restaurant listing and mobile navigation.
+
+#### Verified
+- Restaurant create and edit operations.
+- Restaurant updates persisted after browser refresh.
+- Restaurant open/close operations and public visibility.
+- Desktop and mobile browser navigation.
+- Frontend Vite build: 135 modules transformed, successful.
+- Backend Maven clean test: 112 tests passed, 0 failures, 0 errors.
+- Preliminary Git filename, secret-pattern and whitespace checks.
+
+#### Architecture
+- Java 21, Spring Boot 4.2.0, MySQL retained.
+- React, Vite, JavaScript and Bootstrap retained.
+- Existing eight-table database architecture retained.
+- No paid API or image-hosting dependency added.
+- Images are illustrative; restaurant-specific image uploads are not implemented.
+
+#### Remaining
+- Phase 6 documentation and Git review completed.
+- Staged files reviewed for the authorized local checkpoint.
+- Do not push to GitHub without explicit approval.
+- Phase 7 may begin after this local checkpoint is committed.

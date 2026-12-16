@@ -1,7 +1,16 @@
-
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
+import useAuth from '../hooks/useAuth'
 
 function Home() {
+  const { user, loading } = useAuth()
+
+  const dashboardPath =
+    user?.role === 'ADMIN'
+      ? '/admin'
+      : user?.role === 'CUSTOMER'
+        ? '/customer'
+        : null
+
   return (
     <main className="qb-page d-flex align-items-center">
       <div className="container py-5 text-center">
@@ -21,13 +30,39 @@ function Home() {
 
         <div className="d-flex flex-wrap justify-content-center gap-3">
 
-          <Link to="/login" className="qb-btn qb-btn-primary">
-            Login
+          <Link
+            to="/restaurants"
+            className="qb-btn qb-btn-primary"
+          >
+            Explore Restaurants
           </Link>
 
-          <Link to="/register" className="qb-btn qb-btn-outline">
-            Create Account
-          </Link>
+          {!loading && dashboardPath && (
+            <Link
+              to={dashboardPath}
+              className="qb-btn qb-btn-outline"
+            >
+              Go to Dashboard
+            </Link>
+          )}
+
+          {!loading && !user && (
+            <>
+              <Link
+                to="/login"
+                className="qb-btn qb-btn-outline"
+              >
+                Login
+              </Link>
+
+              <Link
+                to="/register"
+                className="qb-btn qb-btn-outline"
+              >
+                Create Account
+              </Link>
+            </>
+          )}
 
         </div>
       </div>

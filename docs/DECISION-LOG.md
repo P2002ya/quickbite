@@ -408,3 +408,23 @@ This document records approved architectural decisions, tool choices, dependency
 - **Continuity:** Preserve the eight-table schema, approved technology stack, session-based security, API response contract and 15-phase roadmap. No new dependencies or additional expenditure.
 - **Next phase:** Phase 6 — Restaurant Management, after documentation closure and explicit developer approval. Inspect the existing Restaurant entity, repository and security configuration before implementation.
 - **Limitations:** Production hardening, comprehensive credential review, dedicated test database, automated frontend tests and business ownership checks remain pending. Do not publish to GitHub without approval.
+
+### Phase 6 - Restaurant Management Decisions
+
+Date: 2026-12-17
+
+1. Preserve the existing eight-table MySQL database schema.
+2. Use existing Restaurant entity and Spring Data JPA repository.
+3. Keep Controller -> Service -> Repository architecture.
+4. Public users may browse available restaurants.
+5. ADMIN users may create, edit, open and close restaurants.
+6. Keep session-based Spring Security and CSRF protection.
+7. Use reusable React components for restaurant forms and cards.
+8. Store illustrative restaurant images locally in React assets.
+9. Use consistent name/cuisine-based image selection with fallback.
+10. Do not introduce paid APIs or external image dependencies.
+11. Restaurant-specific image uploads are outside Phase 6 scope.
+12. Preserve the approved React, Spring Boot, MySQL technology stack.
+13. Complete testing, documentation and Git review before Phase 7.
+
+Implementation status: Phase 6 completed (17/17). Local Git commit approved. GitHub push not authorized.
