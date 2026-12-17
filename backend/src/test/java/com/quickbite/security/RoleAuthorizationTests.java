@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 
 import org.springframework.security.test.context.support.WithMockUser;
 
@@ -19,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(RoleAuthorizationTests.TestAccessController.class)
 class RoleAuthorizationTests {
@@ -48,6 +50,12 @@ class RoleAuthorizationTests {
         public String adminAccess() {
 
             return "Admin access granted";
+        }
+
+        @GetMapping("/api/owner/test-access")
+        public String ownerAccess() {
+
+            return "Owner access granted";
         }
 
         @GetMapping("/api/unknown/test-access")
@@ -162,6 +170,50 @@ class RoleAuthorizationTests {
 
                 .andExpect(jsonPath("$.status")
                         .value(403));
+    }
+
+    @Test
+    @WithMockUser(roles = "CUSTOMER")
+    void shouldRejectCustomerFromOwnerEndpoint()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/owner/test-access")
+        )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "RESTAURANT_OWNER")
+    void shouldAllowOwnerToAccessOwnerEndpoint()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/owner/test-access")
+        )
+                .andExpect(status().isOk())
+                .andExpect(content().string("Owner access granted"));
+    }
+
+    @Test
+    @WithMockUser(roles = "RESTAURANT_OWNER")
+    void shouldRejectOwnerFromCustomerAndAdminEndpoints()
+            throws Exception {
+
+        mockMvc.perform(get("/api/customer/test-access"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/test-access"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldRejectAdminFromOwnerEndpoint()
+            throws Exception {
+
+        mockMvc.perform(get("/api/owner/test-access"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -48,6 +48,9 @@ public class User {
     @Column(name = "address", length = 500)
     private String address;
 
+    @Column(name = "pin_code", length = 10)
+    private String pinCode;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
     private Role role;
@@ -66,6 +69,9 @@ public class User {
 
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     private List<Order> orders = new ArrayList<>();
+
+    @OneToOne(mappedBy = "owner", fetch = FetchType.LAZY)
+    private Restaurant ownedRestaurant;
 
     public User() {
     }
@@ -143,6 +149,14 @@ public class User {
         this.address = address;
     }
 
+    public String getPinCode() {
+        return pinCode;
+    }
+
+    public void setPinCode(String pinCode) {
+        this.pinCode = pinCode;
+    }
+
     public Role getRole() {
         return role;
     }
@@ -189,5 +203,13 @@ public class User {
 
     public void setOrders(List<Order> orders) {
         this.orders = orders;
+    }
+
+    public Restaurant getOwnedRestaurant() {
+        return ownedRestaurant;
+    }
+
+    public void setOwnedRestaurant(Restaurant ownedRestaurant) {
+        this.ownedRestaurant = ownedRestaurant;
     }
 }

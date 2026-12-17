@@ -9,14 +9,13 @@ QuickBite is a Java full-stack food delivery portfolio project developed increme
 
 ### Implemented
 
-- Eight-table MySQL schema, eight JPA entities and eight Spring Data JPA repositories.
+- Ten-table MySQL schema, ten JPA entities and ten Spring Data JPA repositories.
 - REST DTOs, validation, standard API responses and centralized exception handling.
-- CUSTOMER registration, login/logout and session restoration with Spring Security, BCrypt and session-backed CSRF.
-- React protected routes, responsive navigation and authentication UI.
-- Public restaurant list, search and details pages, with illustrative local restaurant images.
-- ADMIN restaurant creation, editing and open/close control, with React management screens.
-- Phase 6 verification: 112/112 backend tests and successful Vite production build (135 modules).
-- Customer and ADMIN home dashboards are not yet full operational dashboards.
+- Three-role (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`) registration (`/register`, `/register-owner`), login/logout, session restoration, active-session suspension revocation (`ActiveUserSessionFilter`), BCrypt and session-backed CSRF.
+- React protected routes, responsive navigation, restaurant owner onboarding/dashboard (`/owner`), and admin governance (`/admin/restaurants`, `/admin/users`).
+- Public restaurant list, search and details pages (excluding pending/rejected/suspended restaurants), with illustrative local restaurant images and delivery fee display.
+- Latest Foundation Correction verification: **130/130 backend tests** against isolated `quickbite_test_db` and successful Vite production build (**137 modules**).
+- Customer home dashboard remains a placeholder until menu/cart/order phases (Phases 7–11).
 ### Planned
 
 Phase 7 category/food-item APIs and menu UI; later customer cart, profile/delivery-address, checkout/order workflows, full ADMIN features, end-to-end tests, security hardening and production deployment.
@@ -103,9 +102,9 @@ Set these in the terminal used to start the backend. Avoid recording real secret
 
 ### 2. Schema initialization
 
-The approved schema uses [schema.sql](backend/src/main/resources/db/schema.sql), non-destructive `CREATE TABLE IF NOT EXISTS` initialization and Hibernate `ddl-auto=validate`. With the default SQL initialization enabled, startup creates missing tables before entity validation.
+The approved schema uses [schema.sql](backend/src/main/resources/db/schema.sql) for fresh installs and [V2__fc04_ten_table_upgrade.sql](backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql) for upgrading existing 8-table instances, paired with Hibernate `ddl-auto=validate`.
 
-The eight tables are `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders` and `order_items`.
+The ten tables are `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas` and `order_status_history`.
 
 Alternatively, execute the schema script manually against `quickbite_db` and set `$env:SQL_INIT_MODE = "never"` in the backend terminal. Do not use destructive schema generation. The initialization script is not a general schema migration mechanism.
 
@@ -160,7 +159,7 @@ Backend regression tests (from `backend/`):
 .\mvnw.cmd clean test
 ```
 
-Tests use the configured local MySQL database; a dedicated test database is pending. Do not point the test configuration at production data.
+Tests run against the dedicated isolated `quickbite_test_db` database (`test` Spring profile configured in `application-test.properties` + Git-ignored `application-test-local.properties`). Do not point test configuration at development or production data.
 
 Frontend production build (from `frontend/`):
 
@@ -168,16 +167,15 @@ Frontend production build (from `frontend/`):
 npm run build
 ```
 
-Latest recorded verification on 2026-12-16:
+Latest recorded verification on 2026-12-17 (Foundation Correction FC-01–FC-13):
 
 | Check | Result |
 |---|---|
-| Backend automated tests | 83 passed; 0 failures, errors or skipped |
-| Backend startup | Successful, 15.453 seconds |
-| JPA repositories | 8 initialized |
-| Frontend production build | Successful, 122 modules, 6.33 seconds |
-| Browser authentication | Customer/admin login, refresh, logout and route restrictions manually confirmed |
-| Database | Eight tables; existing constraints preserved |
+| Backend automated tests | 130 passed; 0 failures, errors or skipped (`quickbite_test_db`) |
+| JPA entities & repositories | 10 initialized and validated |
+| Frontend production build | Successful, 137 modules, 18.18 seconds |
+| Live HTTP/API smoke test | Customer/owner registration, onboarding, approval, rejection, suspension, and session revocation verified on ports 8080 & 5173 |
+| Database | Ten tables in `quickbite_db` and `quickbite_test_db`; existing 5 users & 4 legacy restaurants preserved |
 
 Manual browser checks also covered responsive layouts, keyboard navigation, validation, CSRF recovery and network errors. These checks are not an automated frontend suite or a formal accessibility audit. Test count is not code coverage. A production build is not a deployment.
 

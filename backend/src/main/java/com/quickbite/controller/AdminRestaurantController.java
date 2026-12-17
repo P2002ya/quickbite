@@ -1,9 +1,11 @@
-
 package com.quickbite.controller;
 
+import com.quickbite.dto.restaurant.RestaurantRejectionRequest;
 import com.quickbite.dto.restaurant.RestaurantRequest;
 import com.quickbite.dto.restaurant.RestaurantResponse;
 import com.quickbite.dto.restaurant.RestaurantStatusRequest;
+import com.quickbite.dto.restaurant.RestaurantSuspensionRequest;
+import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.response.ApiResponse;
 import com.quickbite.service.RestaurantService;
 
@@ -11,6 +13,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,13 +36,14 @@ public class AdminRestaurantController {
         this.restaurantService = restaurantService;
     }
 
-    // GET /api/admin/restaurants
+    // GET /api/admin/restaurants?approvalStatus=PENDING
     @GetMapping
     public ResponseEntity<ApiResponse<List<RestaurantResponse>>>
-            getAllRestaurants() {
+            getAllRestaurants(
+                    @RequestParam(required = false) ApprovalStatus approvalStatus) {
 
         List<RestaurantResponse> restaurants =
-                restaurantService.getAllRestaurants();
+                restaurantService.getAllRestaurants(approvalStatus);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -119,6 +123,64 @@ public class AdminRestaurantController {
         return ResponseEntity.ok(
                 ApiResponse.success(
                         "Restaurant status updated successfully",
+                        HttpStatus.OK.value(),
+                        restaurant
+                )
+        );
+    }
+
+    // PATCH /api/admin/restaurants/{id}/approve
+    @PatchMapping("/{id}/approve")
+    public ResponseEntity<ApiResponse<RestaurantResponse>>
+            approveRestaurant(
+                    @PathVariable Long id,
+                    Authentication authentication) {
+
+        RestaurantResponse restaurant =
+                restaurantService.approveRestaurant(id, authentication.getName());
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Restaurant approved successfully",
+                        HttpStatus.OK.value(),
+                        restaurant
+                )
+        );
+    }
+
+    // PATCH /api/admin/restaurants/{id}/reject
+    @PatchMapping("/{id}/reject")
+    public ResponseEntity<ApiResponse<RestaurantResponse>>
+            rejectRestaurant(
+                    @PathVariable Long id,
+                    @Valid @RequestBody RestaurantRejectionRequest request,
+                    Authentication authentication) {
+
+        RestaurantResponse restaurant =
+                restaurantService.rejectRestaurant(id, authentication.getName(), request);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Restaurant rejected successfully",
+                        HttpStatus.OK.value(),
+                        restaurant
+                )
+        );
+    }
+
+    // PATCH /api/admin/restaurants/{id}/suspension
+    @PatchMapping("/{id}/suspension")
+    public ResponseEntity<ApiResponse<RestaurantResponse>>
+            updateRestaurantSuspension(
+                    @PathVariable Long id,
+                    @Valid @RequestBody RestaurantSuspensionRequest request) {
+
+        RestaurantResponse restaurant =
+                restaurantService.updateRestaurantSuspension(id, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Restaurant suspension updated successfully",
                         HttpStatus.OK.value(),
                         restaurant
                 )

@@ -125,3 +125,113 @@ export async function updateRestaurantStatus(
 
   return response.data
 }
+
+// PATCH /api/admin/restaurants/{id}/approve
+export async function approveRestaurant(id) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.patch(
+    `/admin/restaurants/${id}/approve`,
+    null,
+    { headers }
+  )
+
+  return response.data
+}
+
+// PATCH /api/admin/restaurants/{id}/reject
+export async function rejectRestaurant(id, reason) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.patch(
+    `/admin/restaurants/${id}/reject`,
+    { reason },
+    { headers }
+  )
+
+  return response.data
+}
+
+// PATCH /api/admin/restaurants/{id}/suspension
+export async function updateRestaurantSuspension(
+  id,
+  active,
+  reason = ''
+) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.patch(
+    `/admin/restaurants/${id}/suspension`,
+    { active, reason },
+    { headers }
+  )
+
+  return response.data
+}
+
+// GET /api/admin/users
+export async function getAdminUsers() {
+  const response = await axiosClient.get('/admin/users')
+
+  return response.data
+}
+
+// PATCH /api/admin/users/{id}/status
+export async function updateUserAccountStatus(id, active) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.patch(
+    `/admin/users/${id}/status`,
+    { active },
+    { headers }
+  )
+
+  return response.data
+}
+
+// ============================================
+// RESTAURANT OWNER APIs
+// RESTAURANT_OWNER role and authenticated session required
+// ============================================
+
+export async function getOwnerRestaurant() {
+  const response = await axiosClient.get('/owner/restaurant')
+
+  return response.data
+}
+
+export async function onboardOwnerRestaurant(restaurantData) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.post(
+    '/owner/restaurant',
+    restaurantData,
+    { headers }
+  )
+
+  return response.data
+}
+
+export async function updateOwnerRestaurant(restaurantData) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.put(
+    '/owner/restaurant',
+    restaurantData,
+    { headers }
+  )
+
+  return response.data
+}
+
+export async function updateOwnerRestaurantStatus(open) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.patch(
+    '/owner/restaurant/status',
+    { open },
+    { headers }
+  )
+
+  return response.data
+}

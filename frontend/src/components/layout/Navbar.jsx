@@ -16,6 +16,7 @@ function Navbar() {
     sessionError,
     isAuthenticated,
     isCustomer,
+    isOwner,
     isAdmin,
     logout,
   } = useAuth()
@@ -74,9 +75,11 @@ async function handleLogout() {
   // Redirect brand link according to user role
   const brandDestination = isAdmin
     ? '/admin'
-    : isCustomer
-      ? '/customer'
-      : '/'
+    : isOwner
+      ? '/owner'
+      : isCustomer
+        ? '/customer'
+        : '/'
 
   return (
     <header className="bg-white border-bottom shadow-sm">
@@ -154,6 +157,16 @@ async function handleLogout() {
 
                     <li className="nav-item">
                       <NavLink
+                        to="/restaurants"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Restaurants
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
                         to="/login"
                         className={getNavLinkClass}
                         onClick={closeMenu}
@@ -192,6 +205,16 @@ async function handleLogout() {
 
                     <li className="nav-item">
                       <NavLink
+                        to="/restaurants"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Restaurants
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
                         to="/customer"
                         className={getNavLinkClass}
                         onClick={closeMenu}
@@ -202,19 +225,69 @@ async function handleLogout() {
                   </>
                 )}
 
+              {/* Restaurant Owner navigation */}
+              {!loading &&
+                !sessionError &&
+                isOwner && (
+                  <>
+                    <li className="nav-item">
+                      <NavLink
+                        to="/owner"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Owner Dashboard
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/restaurants"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Browse Marketplace
+                      </NavLink>
+                    </li>
+                  </>
+                )}
+
               {/* Admin navigation */}
               {!loading &&
                 !sessionError &&
                 isAdmin && (
-                  <li className="nav-item">
-                    <NavLink
-                      to="/admin"
-                      className={getNavLinkClass}
-                      onClick={closeMenu}
-                    >
-                      Admin Dashboard
-                    </NavLink>
-                  </li>
+                  <>
+                    <li className="nav-item">
+                      <NavLink
+                        to="/admin"
+                        end
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Admin Dashboard
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/admin/restaurants"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Restaurants
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/admin/users"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Users
+                      </NavLink>
+                    </li>
+                  </>
                 )}
 
               {/* Authenticated user information */}

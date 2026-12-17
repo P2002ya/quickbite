@@ -9,6 +9,7 @@ import {
 
 import {
   registerUser,
+  registerOwnerUser,
   loginUser,
   logoutUser,
   getCurrentUser,
@@ -29,7 +30,7 @@ function isValidUserResponse(response) {
     user.id > 0 &&
     typeof user.fullName === 'string' &&
     typeof user.email === 'string' &&
-    ['CUSTOMER', 'ADMIN'].includes(user.role) &&
+    ['CUSTOMER', 'RESTAURANT_OWNER', 'ADMIN'].includes(user.role) &&
     user.active === true
   )
 }
@@ -132,6 +133,34 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Register a new restaurant owner
+  async function registerOwner(ownerData) {
+    if (authOperation.current) {
+      throw new Error(
+        'An authentication operation is already in progress.'
+      )
+    }
+
+    authOperation.current = true
+
+    clearLogoutMessage()
+
+    try {
+      const response = await registerOwnerUser(ownerData)
+
+      if (
+        !isValidUserResponse(response) ||
+        response.data.role !== 'RESTAURANT_OWNER'
+      ) {
+        throw new Error('Invalid registration response')
+      }
+
+      return response
+    } finally {
+      authOperation.current = false
+    }
+  }
+
   // Authenticate an existing user
   async function login(credentials) {
     if (authOperation.current) {
@@ -224,6 +253,8 @@ export function AuthProvider({ children }) {
 
   const isCustomer = user?.role === 'CUSTOMER'
 
+  const isOwner = user?.role === 'RESTAURANT_OWNER'
+
   const isAdmin = user?.role === 'ADMIN'
 
   // Shared authentication context
@@ -233,10 +264,12 @@ export function AuthProvider({ children }) {
     sessionError,
     isAuthenticated,
     isCustomer,
+    isOwner,
     isAdmin,
     logoutMessage,
     clearLogoutMessage,
     register,
+    registerOwner,
     login,
     logout,
     restoreSession,

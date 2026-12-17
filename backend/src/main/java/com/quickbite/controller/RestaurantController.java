@@ -103,7 +103,7 @@ public class RestaurantController {
                     @PathVariable Long id) {
 
         RestaurantResponse restaurant =
-                restaurantService.getRestaurantById(id);
+                restaurantService.getPublicRestaurantById(id);
 
         return ResponseEntity.ok(
                 ApiResponse.success(

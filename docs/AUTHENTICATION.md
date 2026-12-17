@@ -1,7 +1,7 @@
 # QuickBite — Authentication & Spring Security
 
 <!-- QB-CURRENT-START -->
-**Current project checkpoint:** Authentication and React session flows completed in Phases 4–5. Restaurant Phase 6 completed and published as **`ccaf64b`**; **Phase 7 next**. This document describes authentication, not production security certification.
+**Current project checkpoint:** Authentication and React session flows extended in **Foundation Correction (`FC-06`–`FC-12`)** to three roles (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), `POST /api/auth/register-owner`, active-session revocation (`ActiveUserSessionFilter`), owner isolation (`/api/owner/**`), and admin user/restaurant governance. **Phase 7 next.** This document describes authentication, not production security certification.
 <!-- QB-CURRENT-END -->
 
 **Last updated:** 2026-12-17
@@ -37,7 +37,8 @@ All paths below are relative to `backend/src/main/java/com/quickbite/`.
 
 ## 3. Registration and credentials
 
-- Public registration always assigns CUSTOMER and active=true on the server. It does not accept a role or password hash from the client.
+- Public registration assigns `CUSTOMER` (`/api/auth/register`) or `RESTAURANT_OWNER` (`/api/auth/register-owner`) on the server with `active=true`. It never accepts `ADMIN` or a client-supplied role/password hash.
+- `ActiveUserSessionFilter` checks authenticated database users on every request and immediately invalidates existing `HttpSession` cookies with HTTP `401` if an account is suspended (`is_active=false`) or its role changes.
 - Email is trimmed and lowercased with Locale.ROOT. Duplicate email is checked in the service and constrained by the database unique index. Integrity failures are handled without exposing SQL details.
 - Passwords are hashed with BCrypt strength 10. Registration requires 8–72 characters, with an additional maximum of 72 UTF-8 bytes in the service. Login also enforces the byte limit. Passwords are not trimmed.
 - Full name: required, maximum 100 characters. Email: required, valid email format, maximum 150 characters. Phone: required, ten-digit Indian mobile number beginning with 6–9. Address: optional at registration, maximum 500 characters; blank becomes null.
@@ -53,6 +54,7 @@ Base URL: `http://localhost:8080/api/auth`.
 |---|---|---|---|
 | GET | /csrf | Public | 200 |
 | POST | /register | Public, valid CSRF required | 201 |
+| POST | /register-owner | Public, valid CSRF required | 201 |
 | POST | /login | Public, valid CSRF required | 200 |
 | GET | /me | Authenticated | 200 |
 | POST | /logout | Authenticated, valid CSRF required | 200 |
@@ -122,10 +124,11 @@ CSRF uses HttpSessionCsrfTokenRepository and Spring Security's default token req
 | Request | Required access |
 |---|---|
 | GET /api/auth/csrf | Public |
-| POST /api/auth/register, /api/auth/login | Public + CSRF |
+| POST /api/auth/register, /api/auth/register-owner, /api/auth/login | Public + CSRF |
 | GET /api/auth/me | Authenticated |
 | POST /api/auth/logout | Authenticated + CSRF |
 | GET /api/restaurants/**, /api/categories/**, /api/food-items/** | Public |
+| /api/owner/** | RESTAURANT_OWNER |
 | /api/admin/** | ADMIN |
 | /api/cart/**, /api/customer/**, /api/profile/**, /api/checkout/**, /api/orders/** | CUSTOMER |
 | Other requests | Denied by default |

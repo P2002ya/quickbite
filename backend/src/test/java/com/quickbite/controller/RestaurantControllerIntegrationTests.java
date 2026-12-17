@@ -4,12 +4,16 @@ package com.quickbite.controller;
 import com.quickbite.dto.restaurant.RestaurantRequest;
 import com.quickbite.dto.restaurant.RestaurantResponse;
 import com.quickbite.dto.restaurant.RestaurantStatusRequest;
+import com.quickbite.entity.ApprovalStatus;
+import com.quickbite.entity.Restaurant;
+import com.quickbite.repository.RestaurantRepository;
 import com.quickbite.service.RestaurantService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Transactional
 class RestaurantControllerIntegrationTests {
@@ -28,6 +33,9 @@ class RestaurantControllerIntegrationTests {
 
     @Autowired
     private RestaurantService restaurantService;
+
+    @Autowired
+    private RestaurantRepository restaurantRepository;
 
     private RestaurantResponse createRestaurant(
             String name,
@@ -191,5 +199,41 @@ class RestaurantControllerIntegrationTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void shouldHidePendingRejectedAndSuspendedRestaurantsFromPublicEndpoints()
+            throws Exception {
+
+        String prefix = "QB-Filter-" + UUID.randomUUID();
+
+        Restaurant pending = new Restaurant(
+                prefix + " Pending", "Desc", "Indian", "Road 1", "Pune", "9876543210");
+        pending.setApprovalStatus(ApprovalStatus.PENDING);
+        pending = restaurantRepository.saveAndFlush(pending);
+
+        Restaurant rejected = new Restaurant(
+                prefix + " Rejected", "Desc", "Indian", "Road 2", "Pune", "9876543210");
+        rejected.setApprovalStatus(ApprovalStatus.REJECTED);
+        rejected = restaurantRepository.saveAndFlush(rejected);
+
+        Restaurant suspended = new Restaurant(
+                prefix + " Suspended", "Desc", "Indian", "Road 3", "Pune", "9876543210");
+        suspended.setApprovalStatus(ApprovalStatus.APPROVED);
+        suspended.setActive(false);
+        suspended = restaurantRepository.saveAndFlush(suspended);
+
+        mockMvc.perform(get("/api/restaurants/search").param("name", prefix))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+
+        mockMvc.perform(get("/api/restaurants/{id}", pending.getId()))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/restaurants/{id}", rejected.getId()))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/restaurants/{id}", suspended.getId()))
+                .andExpect(status().isNotFound());
     }
 }

@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 function AdminHome() {
   return (
@@ -29,6 +29,13 @@ function AdminHome() {
               className="qb-btn qb-btn-primary"
             >
               Manage Restaurants
+            </Link>
+
+            <Link
+              to="/admin/users"
+              className="qb-btn qb-btn-outline"
+            >
+              Manage Users
             </Link>
 
             <Link

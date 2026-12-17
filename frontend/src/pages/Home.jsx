@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import useAuth from '../hooks/useAuth'
 
 function Home() {
@@ -7,9 +7,11 @@ function Home() {
   const dashboardPath =
     user?.role === 'ADMIN'
       ? '/admin'
-      : user?.role === 'CUSTOMER'
-        ? '/customer'
-        : null
+      : user?.role === 'RESTAURANT_OWNER'
+        ? '/owner'
+        : user?.role === 'CUSTOMER'
+          ? '/customer'
+          : null
 
   return (
     <main className="qb-page d-flex align-items-center">
@@ -60,6 +62,13 @@ function Home() {
                 className="qb-btn qb-btn-outline"
               >
                 Create Account
+              </Link>
+
+              <Link
+                to="/register-owner"
+                className="qb-btn qb-btn-outline"
+              >
+                Partner With Us
               </Link>
             </>
           )}

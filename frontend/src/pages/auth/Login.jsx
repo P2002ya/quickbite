@@ -23,6 +23,7 @@ const initialFormData = {
 
 function getDashboardPath(role) {
   if (role === 'ADMIN') return '/admin'
+  if (role === 'RESTAURANT_OWNER') return '/owner'
   if (role === 'CUSTOMER') return '/customer'
   return '/unauthorized'
 }
@@ -313,6 +314,16 @@ function Login() {
                   className="fw-semibold"
                 >
                   Create Account
+                </Link>
+              </p>
+
+              <p className="text-center mt-2 mb-0 small qb-text-muted">
+                Own a restaurant?{' '}
+                <Link
+                  to="/register-owner"
+                  className="fw-semibold"
+                >
+                  Partner with QuickBite
                 </Link>
               </p>
 

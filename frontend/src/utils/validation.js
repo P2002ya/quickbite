@@ -63,6 +63,12 @@ export function validateRegistration(formData) {
       'Address must not exceed 500 characters'
   }
 
+  // Optional 6-digit Indian PIN code validation (used for owner registration)
+  const pinCode = (formData.pinCode || '').trim()
+  if (pinCode && !/^[1-9][0-9]{5}$/.test(pinCode)) {
+    errors.pinCode = 'Enter a valid 6-digit Indian PIN code'
+  }
+
   return errors
 }
 

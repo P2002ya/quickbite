@@ -233,8 +233,13 @@ function RestaurantDetailsPage() {
                     ? `★ ${numericRating.toFixed(1)}`
                     : 'New'}
                 </div>
-                <small className="qb-text-muted">
+                <small className="qb-text-muted d-block">
                   {hasRating ? 'Restaurant rating' : 'Not yet rated'}
+                </small>
+                <small className="qb-text-primary fw-semibold">
+                  {Number(restaurant.deliveryFee) > 0
+                    ? `Delivery: ₹${Number(restaurant.deliveryFee).toFixed(2)}`
+                    : 'Free Delivery'}
                 </small>
               </div>
             </div>

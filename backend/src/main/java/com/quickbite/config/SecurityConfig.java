@@ -1,6 +1,7 @@
 
 package com.quickbite.config;
 
+import com.quickbite.security.ActiveUserSessionFilter;
 import com.quickbite.security.CustomUserDetailsService;
 import com.quickbite.security.CustomAuthenticationEntryPoint;
 import com.quickbite.security.CustomAccessDeniedHandler;
@@ -20,6 +21,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -122,7 +124,8 @@ public class SecurityConfig {
             CsrfTokenRepository csrfTokenRepository,
             CorsConfigurationSource corsConfigurationSource,
             CustomAuthenticationEntryPoint authenticationEntryPoint,
-            CustomAccessDeniedHandler accessDeniedHandler)
+            CustomAccessDeniedHandler accessDeniedHandler,
+            ActiveUserSessionFilter activeUserSessionFilter)
             throws Exception {
 
         http
@@ -151,6 +154,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/register",
+                    "/api/auth/register-owner",
                     "/api/auth/login"
                 ).permitAll()
 
@@ -170,6 +174,9 @@ public class SecurityConfig {
                     "/api/categories/**",
                     "/api/food-items/**"
                 ).permitAll()
+
+                .requestMatchers("/api/owner/**")
+                    .hasRole("RESTAURANT_OWNER")
 
                 .requestMatchers("/api/admin/**")
                     .hasRole("ADMIN")
@@ -199,7 +206,9 @@ public class SecurityConfig {
 
             .httpBasic(AbstractHttpConfigurer::disable)
 
-            .logout(AbstractHttpConfigurer::disable);
+            .logout(AbstractHttpConfigurer::disable)
+
+            .addFilterAfter(activeUserSessionFilter, SecurityContextHolderFilter.class);
 
         return http.build();
     }

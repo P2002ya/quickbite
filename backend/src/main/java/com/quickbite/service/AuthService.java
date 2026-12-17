@@ -1,7 +1,7 @@
-
 package com.quickbite.service;
 
 import com.quickbite.dto.auth.LoginRequest;
+import com.quickbite.dto.auth.OwnerRegisterRequest;
 import com.quickbite.dto.auth.RegisterRequest;
 import com.quickbite.dto.user.UserResponse;
 import com.quickbite.entity.Role;
@@ -11,6 +11,7 @@ import com.quickbite.exception.ResourceNotFoundException;
 import com.quickbite.repository.UserRepository;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -40,42 +41,71 @@ public class AuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        return registerUserWithRole(
+                request.fullName(),
+                request.email(),
+                request.password(),
+                request.phone(),
+                request.address(),
+                null,
+                Role.CUSTOMER
+        );
+    }
 
-        String email = normalizeEmail(request.email());
+    @Transactional
+    public UserResponse registerOwner(OwnerRegisterRequest request) {
+        return registerUserWithRole(
+                request.fullName(),
+                request.email(),
+                request.password(),
+                request.phone(),
+                request.address(),
+                request.pinCode(),
+                Role.RESTAURANT_OWNER
+        );
+    }
 
-        validatePasswordLength(request.password());
+    private UserResponse registerUserWithRole(
+            String fullName,
+            String rawEmail,
+            String password,
+            String phone,
+            String address,
+            String pinCode,
+            Role assignedRole) {
+
+        String email = normalizeEmail(rawEmail);
+
+        validatePasswordLength(password);
 
         if (userRepository.existsByEmail(email)) {
-            throw new BadRequestException(
-                    "Email is already registered");
+            throw new BadRequestException("Email is already registered");
         }
 
         User user = new User();
 
-        user.setFullName(request.fullName().trim());
+        user.setFullName(fullName.trim());
         user.setEmail(email);
-        user.setPasswordHash(
-                passwordEncoder.encode(request.password()));
-        user.setPhone(request.phone().trim());
-
-        String address = request.address();
-
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setPhone(phone.trim());
         user.setAddress(
                 address == null || address.isBlank()
                         ? null
                         : address.trim()
         );
+        user.setPinCode(
+                pinCode == null || pinCode.isBlank()
+                        ? null
+                        : pinCode.trim()
+        );
 
-        user.setRole(Role.CUSTOMER);
+        user.setRole(assignedRole);
         user.setActive(true);
 
         try {
             User savedUser = userRepository.saveAndFlush(user);
-
             return mapToUserResponse(savedUser);
-
         } catch (DataIntegrityViolationException exception) {
-
             throw new BadRequestException(
                     "Unable to register with the supplied details");
         }
@@ -93,8 +123,7 @@ public class AuthService {
                         request.password()
                 );
 
-        return authenticationManager.authenticate(
-                authenticationToken);
+        return authenticationManager.authenticate(authenticationToken);
     }
 
     @Transactional(readOnly = true)
@@ -103,39 +132,43 @@ public class AuthService {
         User user = userRepository
                 .findByEmail(normalizeEmail(email))
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "User not found"));
+                        new ResourceNotFoundException("User not found"));
+
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new AccessDeniedException("User account is suspended");
+        }
 
         return mapToUserResponse(user);
     }
 
-    private UserResponse mapToUserResponse(User user) {
-
+    public static UserResponse toUserResponse(User user) {
         return new UserResponse(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getPhone(),
                 user.getAddress(),
+                user.getPinCode(),
                 user.getRole(),
                 user.getActive()
         );
     }
 
-    private String normalizeEmail(String email) {
+    private UserResponse mapToUserResponse(User user) {
+        return toUserResponse(user);
+    }
 
+    private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private void validatePasswordLength(String password) {
 
         if (password == null || password.isBlank()) {
-            throw new BadRequestException(
-                    "Password is required");
+            throw new BadRequestException("Password is required");
         }
 
-        int passwordBytes =
-                password.getBytes(StandardCharsets.UTF_8).length;
+        int passwordBytes = password.getBytes(StandardCharsets.UTF_8).length;
 
         if (passwordBytes > 72) {
             throw new BadRequestException(

@@ -2,6 +2,7 @@
 package com.quickbite.controller;
 
 import com.quickbite.dto.auth.LoginRequest;
+import com.quickbite.dto.auth.OwnerRegisterRequest;
 import com.quickbite.dto.auth.RegisterRequest;
 import com.quickbite.dto.user.UserResponse;
 import com.quickbite.response.ApiResponse;
@@ -77,6 +78,23 @@ public class AuthController {
                 .body(
                     ApiResponse.success(
                         "Registration successful",
+                        HttpStatus.CREATED.value(),
+                        user
+                    )
+                );
+    }
+
+    @PostMapping("/register-owner")
+    public ResponseEntity<ApiResponse<UserResponse>> registerOwner(
+            @Valid @RequestBody OwnerRegisterRequest request) {
+
+        UserResponse user = authService.registerOwner(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(
+                    ApiResponse.success(
+                        "Restaurant owner registration successful",
                         HttpStatus.CREATED.value(),
                         user
                     )

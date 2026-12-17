@@ -2,7 +2,7 @@
 
 Current status: see [PROGRESS.md](PROGRESS.md).
 
-**Last updated:** 2026-12-17 — Phase 6 closure
+**Last updated:** 2026-12-17 — Foundation Correction (FC-01–FC-12)
 
 ## 1. Project Context
 
@@ -38,9 +38,9 @@ React Frontend → Axios → Spring Security Filter Chain
     → Spring Data JPA / Hibernate → MySQL
 ```
 
-- **Eight approved tables (`quickbite_db`):** `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`. See [DATABASE-DESIGN.md](DATABASE-DESIGN.md).
-- **Schema management:** Version-controlled, non-destructive [db/schema.sql](../backend/src/main/resources/db/schema.sql), executed before Hibernate `ddl-auto=validate`. No Flyway or destructive `create`/`create-drop`.
-- **Delivery address:** Store the current address in `users.address`; no separate delivery-address table. Preserve delivery name, phone and address snapshots in `orders`.
+- **Ten approved tables (`quickbite_db` / `quickbite_test_db`):** `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas`, `order_status_history`. See [DATABASE-DESIGN.md](DATABASE-DESIGN.md).
+- **Schema management:** Version-controlled, non-destructive [db/schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installs and [V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql) for existing `quickbite_db` upgrades, executed before Hibernate `ddl-auto=validate`. No Flyway or destructive `create`/`create-drop`.
+- **Delivery address:** Store the current address and optional `pin_code` in `users`; no separate delivery-address table. Preserve `delivery_name`, `delivery_phone`, `delivery_address`, and `delivery_pin_code` snapshots in `orders`.
 - **Order items:** Preserve food name and unit price snapshots. Use Java BigDecimal and SQL DECIMAL for monetary amounts.
 - **API contract:** Use ApiResponse<T>, feature-based DTOs, Bean Validation and centralized exception handling. Do not expose persistence entities or password hashes in authentication responses.
 - **Service layer:** Enforce business rules, ownership and transaction boundaries; controllers delegate to services.
@@ -57,11 +57,11 @@ Authentication, restaurant browsing/management, categories and food menu/search,
 2. Unavailable food items cannot be added to the cart.
 3. Food quantity must be validated.
 4. Order totals must be calculated and validated on the backend.
-5. Orders must follow valid status transitions: PLACED, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED. Implement permitted transitions in the relevant phase.
+5. Orders must follow valid status transitions: PLACED, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, REJECTED. Implement permitted transitions in the relevant phase.
 6. Delivery addresses must be preserved as order snapshots. Historical food names and prices must not be replaced by current menu values.
 7. Users must not access another user's private information or orders. Enforce ownership on the backend.
 8. Passwords must never be stored as plain text.
-9. Public registration assigns CUSTOMER and active=true on the server. ADMIN provisioning must be controlled.
+9. Public registration assigns `CUSTOMER` (`/api/auth/register`) or `RESTAURANT_OWNER` (`/api/auth/register-owner`) on the server (`active=true`), never `ADMIN`. `ADMIN` provisioning must be controlled. New owner-submitted restaurants default to `PENDING` approval and require administrator approval before public visibility.
 
 ---
 
@@ -69,8 +69,8 @@ Authentication, restaurant browsing/management, categories and food menu/search,
 
 - Never hardcode database passwords, API keys or secrets in committed configuration or frontend files. Use environment variables or ignored local overrides (`application-local.properties`, `.env`).
 - Never disable Spring Security or CSRF simply to make tests or startup pass.
-- Preserve server-side HTTP sessions, BCrypt strength 10, session fixation protection, explicit SecurityContext persistence and CUSTOMER/ADMIN authorization.
-- Preserve the five authentication endpoints: GET `/api/auth/csrf`, POST `/api/auth/register`, POST `/api/auth/login`, GET `/api/auth/me`, POST `/api/auth/logout`.
+- Preserve server-side HTTP sessions, BCrypt strength 10, active-user session verification, session fixation protection, explicit SecurityContext persistence and `CUSTOMER`/`RESTAURANT_OWNER`/`ADMIN` authorization.
+- Preserve the authentication endpoints: GET `/api/auth/csrf`, POST `/api/auth/register`, POST `/api/auth/register-owner`, POST `/api/auth/login`, GET `/api/auth/me`, POST `/api/auth/logout`, plus `/api/owner/**` (`RESTAURANT_OWNER`) and `/api/admin/**` (`ADMIN`).
 - Local frontend origin: `http://localhost:5173`; backend: `http://localhost:8080`. Axios uses base URL `http://localhost:8080/api`, credentials enabled and a 15000 ms timeout.
 - Keep CSRF tokens in memory, send the backend-provided header and refresh after login/logout. Do not automatically replay rejected or uncertain authentication writes.
 - Restore sessions via `/api/auth/me` using React AuthContext. Frontend route guards are UX controls, not a replacement for backend authorization.

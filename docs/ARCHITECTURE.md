@@ -1,12 +1,12 @@
 # QuickBite — Architecture Overview
 
 <!-- QB-CURRENT-START -->
-**Current architecture checkpoint:** React → Axios → Spring Security → REST Controller → Service → Spring Data JPA Repository → Hibernate → MySQL. Auth and restaurant modules implemented through **Phase 6**, published as **`ccaf64b`**. **Phase 7 next**; full menu/cart/order flows are not yet implemented.
+**Current architecture checkpoint:** React → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate → MySQL. Auth, three-role marketplace governance (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), and 10-table foundation completed through **Phase 6 + Foundation Correction (`FC-01–FC-12`)**. **Phase 7 next**; full menu/cart/order flows remain pending.
 <!-- QB-CURRENT-END -->
 
 **Last updated:** 2026-12-17
-**Status:** Phases 1–6 completed, including public restaurant browsing and ADMIN restaurant management.
-**Next phase:** Phase 7 — Categories and Food Items (not started).
+**Status:** Phases 1–6 and Foundation Correction (`FC-01–FC-12`) completed, including 3-role security, 10-table schema, owner onboarding/isolation, and admin approval/suspension governance.
+**Next phase:** Phase 7 — Categories, Food Items & Search (not started).
 
 ## 1. High-Level Layered Architecture
 
@@ -117,32 +117,32 @@ This is a focused architectural tree, not an exhaustive filesystem listing. Futu
 
 ### Repository layer
 
-- Eight Spring Data JPA repository interfaces, one per entity, with 29 custom derived query methods.
-- Keep persistence separate from business logic. Use ownership-scoped retrieval for customer resources.
-- Repository integration tests exercised all 29 custom methods; service-level authorization remains future work.
+- Ten Spring Data JPA repository interfaces, one per entity (`User`, `Restaurant`, `Category`, `FoodItem`, `Cart`, `CartItem`, `Order`, `OrderItem`, `RestaurantServiceArea`, `OrderStatusHistory`).
+- Keep persistence separate from business logic. Use ownership-scoped retrieval (`findByOwner_Id`, `verifyOwnership`) for owner and customer resources.
 
 ### Database layer
 
-MySQL 8.0, database `quickbite_db`, exactly eight application tables:
+MySQL 8.0, database `quickbite_db` (development) and `quickbite_test_db` (isolated test suite), exactly ten application tables:
 
 | Table | Responsibility |
 |---|---|
-| users | Identity, BCrypt hash, role, active status and default delivery address |
-| restaurants | Restaurant information and open status |
+| users | Identity, BCrypt hash, role (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), active status, address and PIN code |
+| restaurants | Restaurant information, nullable unique `owner_id`, `approval_status`, `is_active` suspension, `is_open`, `delivery_fee`, `pin_code` |
 | categories | Global food categories |
 | food_items | Restaurant menu items, category, price and availability |
-| cart | One cart per customer; nullable restaurant for empty cart |
-| cart_items | Food quantities, unique cart/food pair |
-| orders | Order totals, status and delivery snapshots |
+| cart | One cart per customer; nullable restaurant for empty cart; `@Version` |
+| cart_items | Food quantities, unique cart/food pair; `@Version` |
+| orders | Order totals, status, `checkout_request_id`, delivery & fee snapshots, receipt confirmation, `@Version` |
 | order_items | Food name and unit price snapshots, quantity and line total |
+| restaurant_service_areas | Delivery PIN-code serviceability mapping per restaurant |
+| order_status_history | Immutable audit trail of order status transitions |
 
-See [DATABASE-DESIGN.md](DATABASE-DESIGN.md) and [schema.sql](../backend/src/main/resources/db/schema.sql).
+See [DATABASE-DESIGN.md](DATABASE-DESIGN.md), [schema.sql](../backend/src/main/resources/db/schema.sql), and [V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql).
 
 - Option B: non-destructive `CREATE TABLE IF NOT EXISTS` initialization using `spring.sql.init.mode=${SQL_INIT_MODE:always}`, followed by Hibernate `spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:validate}`.
 - No Flyway or destructive automatic schema generation in the approved architecture.
-- Eight primary keys, ten foreign keys and four additional unique constraints verified.
-- Monetary values use BigDecimal and DECIMAL(10,2). Historical orders retain delivery and food snapshots.
-- Roles: CUSTOMER, ADMIN. Order statuses: PLACED, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED.
+- Monetary values use `BigDecimal` and `DECIMAL(10,2)`. Historical orders retain delivery and food snapshots.
+- Roles: `CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`. Approval statuses: `PENDING`, `APPROVED`, `REJECTED`. Order statuses: `PLACED`, `CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`, `REJECTED`.
 - One-restaurant-per-cart enforcement requires Phase 8 service logic; foreign keys alone do not guarantee it.
 - No new tables or schema changes without developer approval.
 
@@ -161,11 +161,12 @@ Spring Security is implemented, using server-side HTTP sessions rather than JWT 
 
 | API access | Rule |
 |---|---|
-| GET /api/auth/csrf | Public |
-| POST /api/auth/register, /api/auth/login | Public + CSRF |
-| GET /api/auth/me | Authenticated |
-| POST /api/auth/logout | Authenticated + CSRF |
-| GET /api/restaurants/**, /api/categories/**, /api/food-items/** | Public |
+| GET | /api/auth/csrf | Public |
+| POST | /api/auth/register, /api/auth/register-owner, /api/auth/login | Public + CSRF |
+| GET | /api/auth/me | Authenticated |
+| POST | /api/auth/logout | Authenticated + CSRF |
+| GET | /api/restaurants/**, /api/categories/**, /api/food-items/** | Public |
+| /api/owner/** | RESTAURANT_OWNER |
 | /api/admin/** | ADMIN |
 | /api/cart/**, /api/customer/**, /api/profile/**, /api/checkout/**, /api/orders/** | CUSTOMER |
 | Other requests | Denied by default |
@@ -199,9 +200,11 @@ Logout → POST /api/auth/logout with CSRF
 | Frontend route | Access |
 |---|---|
 | / | Public |
-| /login, /register | Guest; authenticated users redirected |
+| /login, /register, /register-owner | Guest; authenticated users redirected by role |
 | /customer | CUSTOMER |
-| /admin | ADMIN |
+| /owner | RESTAURANT_OWNER |
+| /admin, /admin/restaurants, /admin/restaurants/new, /admin/restaurants/:id/edit, /admin/users | ADMIN |
+| /restaurants, /restaurants/:id | Public |
 | /unauthorized | Public error page |
 | * | Not-found page |
 

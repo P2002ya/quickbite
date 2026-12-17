@@ -1,10 +1,12 @@
 package com.quickbite.repository;
 
+import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.entity.Category;
 import com.quickbite.entity.Role;
 import com.quickbite.entity.User;
 
 import com.quickbite.entity.Restaurant;
+import com.quickbite.entity.RestaurantServiceArea;
 import com.quickbite.entity.FoodItem;
 import java.math.BigDecimal;
 
@@ -14,19 +16,24 @@ import com.quickbite.entity.CartItem;
 import com.quickbite.entity.Order;
 import com.quickbite.entity.OrderItem;
 import com.quickbite.entity.OrderStatus;
+import com.quickbite.entity.OrderStatusHistory;
 
 import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class RepositoryIntegrationTests {
 
@@ -55,10 +62,16 @@ class RepositoryIntegrationTests {
     private OrderItemRepository orderItemRepository;
 
     @Autowired
+    private RestaurantServiceAreaRepository restaurantServiceAreaRepository;
+
+    @Autowired
+    private OrderStatusHistoryRepository orderStatusHistoryRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Test
-    void verifyAllEightRepositoriesAreAvailable() {
+    void verifyAllTenRepositoriesAreAvailable() {
 
         assertThat(userRepository).isNotNull();
         assertThat(restaurantRepository).isNotNull();
@@ -68,6 +81,8 @@ class RepositoryIntegrationTests {
         assertThat(cartItemRepository).isNotNull();
         assertThat(orderRepository).isNotNull();
         assertThat(orderItemRepository).isNotNull();
+        assertThat(restaurantServiceAreaRepository).isNotNull();
+        assertThat(orderStatusHistoryRepository).isNotNull();
     }
 
     @Test
@@ -514,11 +529,15 @@ void shouldSaveOrderAndRetrieveOrderItems() {
 
     order.setUser(user);
     order.setRestaurant(restaurant);
+    order.setCheckoutRequestId("chk-" + UUID.randomUUID());
     order.setStatus(OrderStatus.PLACED);
+    order.setSubtotalAmount(new BigDecimal("498.00"));
+    order.setDeliveryFeeSnapshot(BigDecimal.ZERO);
     order.setTotalAmount(new BigDecimal("498.00"));
     order.setDeliveryName(user.getFullName());
     order.setDeliveryPhone(user.getPhone());
     order.setDeliveryAddress(user.getAddress());
+    order.setDeliveryPinCode("411001");
 
     order = orderRepository.saveAndFlush(order);
 
@@ -622,6 +641,121 @@ void shouldSaveOrderAndRetrieveOrderItems() {
 
                 assertThat(foundItem.getLineTotal())
                         .isEqualByComparingTo("498.00");
+            });
+}
+
+@Test
+void shouldEnforceUniqueOwnerAndApprovalDefaults() {
+    User owner = new User();
+    owner.setFullName("Restaurant Owner");
+    owner.setEmail("owner-" + UUID.randomUUID() + "@example.com");
+    owner.setPasswordHash("test-only-password-hash");
+    owner.setPhone("9876543210");
+    owner.setPinCode("411001");
+    owner.setRole(Role.RESTAURANT_OWNER);
+    owner.setActive(true);
+    owner = userRepository.saveAndFlush(owner);
+
+    Restaurant first = new Restaurant();
+    first.setOwner(owner);
+    first.setName("Owner Bistro " + UUID.randomUUID());
+    first.setCuisineType("Indian");
+    first.setAddress("12 MG Road");
+    first.setCity("Pune");
+    first.setPinCode("411001");
+    first.setPhone("9876543210");
+    first.setDeliveryFee(new BigDecimal("35.00"));
+
+    first = restaurantRepository.saveAndFlush(first);
+
+    assertThat(first.getApprovalStatus()).isEqualTo(ApprovalStatus.PENDING);
+    assertThat(first.getActive()).isTrue();
+    assertThat(first.getDeliveryFee()).isEqualByComparingTo("35.00");
+    assertThat(restaurantRepository.existsByOwner_Id(owner.getId())).isTrue();
+    assertThat(restaurantRepository.findByOwner_Id(owner.getId())).isPresent();
+
+    Restaurant second = new Restaurant();
+    second.setOwner(owner);
+    second.setName("Duplicate Owner Bistro " + UUID.randomUUID());
+    second.setCuisineType("Chinese");
+    second.setAddress("14 MG Road");
+    second.setCity("Pune");
+    second.setPhone("9876543210");
+
+    assertThatThrownBy(() -> restaurantRepository.saveAndFlush(second))
+            .isInstanceOf(DataIntegrityViolationException.class);
+}
+
+@Test
+void shouldPersistServiceAreasOrderStatusHistoryAndOptimisticVersions() {
+    User customer = new User();
+    customer.setFullName("History Customer");
+    customer.setEmail("hist-" + UUID.randomUUID() + "@example.com");
+    customer.setPasswordHash("test-only-password-hash");
+    customer.setPhone("9876543210");
+    customer.setRole(Role.CUSTOMER);
+    customer = userRepository.saveAndFlush(customer);
+
+    Restaurant restaurant = new Restaurant();
+    restaurant.setName("Serviceable Kitchen " + UUID.randomUUID());
+    restaurant.setCuisineType("Indian");
+    restaurant.setAddress("45 FC Road");
+    restaurant.setCity("Pune");
+    restaurant.setPhone("9876543210");
+    restaurant.setApprovalStatus(ApprovalStatus.APPROVED);
+    restaurant = restaurantRepository.saveAndFlush(restaurant);
+
+    RestaurantServiceArea area = new RestaurantServiceArea(restaurant, "411004", "Deccan");
+    restaurantServiceAreaRepository.saveAndFlush(area);
+
+    assertThat(restaurantServiceAreaRepository
+            .existsByRestaurant_IdAndPinCodeAndActiveTrue(restaurant.getId(), "411004"))
+            .isTrue();
+
+    Cart cart = new Cart(customer, restaurant);
+    cart = cartRepository.saveAndFlush(cart);
+    Long initialCartVersion = cart.getVersion();
+    cart.setRestaurant(null);
+    cart = cartRepository.saveAndFlush(cart);
+    assertThat(cart.getVersion()).isGreaterThan(initialCartVersion);
+
+    Order order = new Order(
+            customer,
+            restaurant,
+            "chk-" + UUID.randomUUID(),
+            OrderStatus.PLACED,
+            new BigDecimal("199.00"),
+            new BigDecimal("25.00"),
+            new BigDecimal("224.00"),
+            "History Customer",
+            "9876543210",
+            "45 FC Road, Pune",
+            "411004"
+    );
+    order = orderRepository.saveAndFlush(order);
+    Long initialOrderVersion = order.getVersion();
+
+    order.setStatus(OrderStatus.REJECTED);
+    order = orderRepository.saveAndFlush(order);
+    assertThat(order.getVersion()).isGreaterThan(initialOrderVersion);
+
+    OrderStatusHistory history = new OrderStatusHistory(
+            order,
+            OrderStatus.PLACED,
+            OrderStatus.REJECTED,
+            customer,
+            "Restaurant rejected order"
+    );
+    orderStatusHistoryRepository.saveAndFlush(history);
+
+    entityManager.clear();
+
+    assertThat(orderStatusHistoryRepository.findByOrder_IdOrderByCreatedAtAsc(order.getId()))
+            .hasSize(1)
+            .first()
+            .satisfies(entry -> {
+                assertThat(entry.getFromStatus()).isEqualTo(OrderStatus.PLACED);
+                assertThat(entry.getToStatus()).isEqualTo(OrderStatus.REJECTED);
             });
 }
 }

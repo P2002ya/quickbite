@@ -20,6 +20,19 @@ export async function registerUser(userData) {
   return response.data
 }
 
+// Register a new restaurant owner
+export async function registerOwnerUser(ownerData) {
+  const headers = await getCsrfHeaders()
+
+  const response = await axiosClient.post(
+    '/auth/register-owner',
+    ownerData,
+    { headers }
+  )
+
+  return response.data
+}
+
 // Authenticate an existing user
 export async function loginUser(credentials) {
   const headers = await getCsrfHeaders()

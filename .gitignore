@@ -28,6 +28,8 @@ build/
 !.env.example
 application-local.properties
 application-local.yml
+application-test-local.properties
+application-test-local.yml
 application-secret*.properties
 application-secret*.yml
 *.pem

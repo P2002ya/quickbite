@@ -7,15 +7,17 @@ import Register from '../pages/auth/Register'
 
 import CustomerHome from '../pages/customer/CustomerHome'
 import AdminHome from '../pages/admin/AdminHome'
+import OwnerDashboardPage from '../pages/owner/OwnerDashboardPage'
 
 // Phase 6 - Public restaurant pages
 import RestaurantListPage from '../pages/restaurant/RestaurantListPage'
 import RestaurantDetailsPage from '../pages/restaurant/RestaurantDetailsPage'
 
-// Phase 6 - ADMIN restaurant management
+// Phase 6 / FC - ADMIN restaurant & user management
 import AdminRestaurantPage from '../pages/admin/AdminRestaurantPage'
 import CreateRestaurantPage from '../pages/admin/CreateRestaurantPage'
 import EditRestaurantPage from '../pages/admin/EditRestaurantPage'
+import AdminUsersPage from '../pages/admin/AdminUsersPage'
 
 import Unauthorized from '../pages/Unauthorized'
 import NotFound from '../pages/NotFound'
@@ -43,6 +45,11 @@ function AppRoutes() {
         element={<Register />}
       />
 
+      <Route
+        path="/register-owner"
+        element={<Register defaultAccountType="RESTAURANT_OWNER" />}
+      />
+
       {/* Public restaurant listing */}
 
       <Route
@@ -64,6 +71,17 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['CUSTOMER']}>
             <CustomerHome />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Restaurant Owner protected route */}
+
+      <Route
+        path="/owner"
+        element={
+          <ProtectedRoute allowedRoles={['RESTAURANT_OWNER']}>
+            <OwnerDashboardPage />
           </ProtectedRoute>
         }
       />
@@ -108,6 +126,17 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
             <EditRestaurantPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ADMIN user management */}
+
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminUsersPage />
           </ProtectedRoute>
         }
       />

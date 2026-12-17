@@ -1,6 +1,6 @@
 -- ============================================================================
--- QuickBite — Non-Destructive MySQL 8.0 Schema Script (Phase 2)
--- Database: quickbite_db
+-- QuickBite — Non-Destructive MySQL 8.0 Schema Script (10-Table Baseline)
+-- Target Databases: quickbite_db / quickbite_test_db
 -- Safe to run repeatedly on an initialized schema (uses CREATE TABLE IF NOT EXISTS).
 -- ============================================================================
 
@@ -11,29 +11,47 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     phone VARCHAR(20) NOT NULL,
     address VARCHAR(500) NULL,
+    pin_code VARCHAR(10) NULL,
     role VARCHAR(20) NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_users PRIMARY KEY (id),
-    CONSTRAINT uk_users_email UNIQUE (email)
+    CONSTRAINT uk_users_email UNIQUE (email),
+    CONSTRAINT chk_users_pin_code CHECK (pin_code IS NULL OR pin_code REGEXP '^[1-9][0-9]{5}$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS restaurants (
     id BIGINT NOT NULL AUTO_INCREMENT,
+    owner_id BIGINT NULL,
     name VARCHAR(150) NOT NULL,
     description VARCHAR(1000) NULL,
     cuisine_type VARCHAR(100) NOT NULL,
     address VARCHAR(500) NOT NULL,
     city VARCHAR(100) NOT NULL,
+    pin_code VARCHAR(10) NULL,
     phone VARCHAR(20) NOT NULL,
+    approval_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    rejection_reason VARCHAR(500) NULL,
+    reviewed_by BIGINT NULL,
+    reviewed_at DATETIME(6) NULL,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    suspended_reason VARCHAR(500) NULL,
     rating DECIMAL(3,2) NOT NULL DEFAULT 0.00,
+    delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_restaurants PRIMARY KEY (id),
+    CONSTRAINT uk_restaurants_owner_id UNIQUE (owner_id),
+    CONSTRAINT fk_restaurants_owner FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_restaurants_reviewed_by FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT chk_restaurants_delivery_fee CHECK (delivery_fee >= 0.00),
+    CONSTRAINT chk_restaurants_pin_code CHECK (pin_code IS NULL OR pin_code REGEXP '^[1-9][0-9]{5}$'),
     INDEX idx_restaurants_city (city),
-    INDEX idx_restaurants_is_open (is_open)
+    INDEX idx_restaurants_is_open (is_open),
+    INDEX idx_restaurants_approval_status (approval_status),
+    INDEX idx_restaurants_is_active (is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -60,6 +78,7 @@ CREATE TABLE IF NOT EXISTS food_items (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_food_items PRIMARY KEY (id),
+    CONSTRAINT chk_food_items_price CHECK (price >= 0.00),
     CONSTRAINT fk_food_items_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE RESTRICT,
     CONSTRAINT fk_food_items_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT,
     INDEX idx_food_items_restaurant_id (restaurant_id),
@@ -71,6 +90,7 @@ CREATE TABLE IF NOT EXISTS cart (
     id BIGINT NOT NULL AUTO_INCREMENT,
     user_id BIGINT NOT NULL,
     restaurant_id BIGINT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_cart PRIMARY KEY (id),
@@ -84,6 +104,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
     cart_id BIGINT NOT NULL,
     food_item_id BIGINT NOT NULL,
     quantity INT NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_cart_items PRIMARY KEY (id),
@@ -98,14 +119,26 @@ CREATE TABLE IF NOT EXISTS orders (
     id BIGINT NOT NULL AUTO_INCREMENT,
     user_id BIGINT NOT NULL,
     restaurant_id BIGINT NOT NULL,
+    checkout_request_id VARCHAR(64) NOT NULL,
     status VARCHAR(30) NOT NULL,
+    subtotal_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    delivery_fee_snapshot DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     total_amount DECIMAL(10,2) NOT NULL,
     delivery_name VARCHAR(100) NOT NULL,
     delivery_phone VARCHAR(20) NOT NULL,
     delivery_address VARCHAR(500) NOT NULL,
+    delivery_pin_code VARCHAR(10) NOT NULL,
+    delivery_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+    delivery_confirmed_at DATETIME(6) NULL,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_orders PRIMARY KEY (id),
+    CONSTRAINT uk_orders_user_checkout_req UNIQUE (user_id, checkout_request_id),
+    CONSTRAINT chk_orders_subtotal_amount CHECK (subtotal_amount >= 0.00),
+    CONSTRAINT chk_orders_delivery_fee_snapshot CHECK (delivery_fee_snapshot >= 0.00),
+    CONSTRAINT chk_orders_total_amount CHECK (total_amount >= 0.00),
+    CONSTRAINT chk_orders_delivery_pin_code CHECK (delivery_pin_code REGEXP '^[1-9][0-9]{5}$'),
     CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT fk_orders_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE RESTRICT,
     INDEX idx_orders_user_id (user_id),
@@ -123,8 +156,41 @@ CREATE TABLE IF NOT EXISTS order_items (
     line_total DECIMAL(10,2) NOT NULL,
     CONSTRAINT pk_order_items PRIMARY KEY (id),
     CONSTRAINT chk_order_items_quantity CHECK (quantity >= 1),
+    CONSTRAINT chk_order_items_unit_price CHECK (unit_price_snapshot >= 0.00),
+    CONSTRAINT chk_order_items_line_total CHECK (line_total >= 0.00),
     CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
     CONSTRAINT fk_order_items_food_item FOREIGN KEY (food_item_id) REFERENCES food_items (id) ON DELETE RESTRICT,
     INDEX idx_order_items_order_id (order_id),
     INDEX idx_order_items_food_item_id (food_item_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS restaurant_service_areas (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    restaurant_id BIGINT NOT NULL,
+    pin_code VARCHAR(10) NOT NULL,
+    area_name VARCHAR(100) NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_restaurant_service_areas PRIMARY KEY (id),
+    CONSTRAINT uk_restaurant_service_area UNIQUE (restaurant_id, pin_code),
+    CONSTRAINT chk_service_areas_pin_code CHECK (pin_code REGEXP '^[1-9][0-9]{5}$'),
+    CONSTRAINT fk_service_areas_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE,
+    INDEX idx_service_areas_pin_code (pin_code),
+    INDEX idx_service_areas_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS order_status_history (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    order_id BIGINT NOT NULL,
+    from_status VARCHAR(30) NULL,
+    to_status VARCHAR(30) NOT NULL,
+    changed_by_user_id BIGINT NULL,
+    note VARCHAR(500) NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_order_status_history PRIMARY KEY (id),
+    CONSTRAINT fk_order_status_history_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_order_status_history_user FOREIGN KEY (changed_by_user_id) REFERENCES users (id) ON DELETE SET NULL,
+    INDEX idx_order_status_history_order_id (order_id),
+    INDEX idx_order_status_history_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

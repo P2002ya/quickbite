@@ -4,6 +4,7 @@ package com.quickbite.service;
 import com.quickbite.dto.restaurant.RestaurantRequest;
 import com.quickbite.dto.restaurant.RestaurantResponse;
 import com.quickbite.dto.restaurant.RestaurantStatusRequest;
+import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.entity.Restaurant;
 import com.quickbite.exception.BadRequestException;
 import com.quickbite.exception.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import com.quickbite.repository.RestaurantRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -23,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class RestaurantServiceIntegrationTests {
 
@@ -286,6 +289,31 @@ class RestaurantServiceIntegrationTests {
 
         assertThatThrownBy(() ->
                 restaurantService.getRestaurantById(Long.MAX_VALUE))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void shouldExcludePendingRejectedAndSuspendedFromPublicQueries() {
+        Restaurant pending = new Restaurant(
+                uniqueName("Pending"), "Desc", "Indian", "Road", "Pune", "9876543210");
+        pending = restaurantRepository.saveAndFlush(pending);
+
+        Restaurant suspended = new Restaurant(
+                uniqueName("Suspended"), "Desc", "Indian", "Road", "Pune", "9876543210");
+        suspended.setApprovalStatus(ApprovalStatus.APPROVED);
+        suspended.setActive(false);
+        suspended = restaurantRepository.saveAndFlush(suspended);
+
+        assertThat(restaurantService.getOpenRestaurants())
+                .extracting(RestaurantResponse::id)
+                .doesNotContain(pending.getId(), suspended.getId());
+
+        Long pendingId = pending.getId();
+        assertThatThrownBy(() -> restaurantService.getPublicRestaurantById(pendingId))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        Long suspendedId = suspended.getId();
+        assertThatThrownBy(() -> restaurantService.getPublicRestaurantById(suspendedId))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 }

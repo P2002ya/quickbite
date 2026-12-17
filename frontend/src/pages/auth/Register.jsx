@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Link,
   Navigate,
@@ -22,23 +21,47 @@ const initialFormData = {
   password: '',
   confirmPassword: '',
   address: '',
+  pinCode: '',
 }
 
-function Register() {
+function getDashboardPath(role) {
+  if (role === 'ADMIN') return '/admin'
+  if (role === 'RESTAURANT_OWNER') return '/owner'
+  if (role === 'CUSTOMER') return '/customer'
+  return '/unauthorized'
+}
+
+function Register({ defaultAccountType = 'CUSTOMER' }) {
   const navigate = useNavigate()
 
   const {
     register,
+    registerOwner,
     user,
     loading,
     sessionError,
     restoreSession,
   } = useAuth()
 
+  const [accountType, setAccountType] = useState(
+    defaultAccountType === 'RESTAURANT_OWNER'
+      ? 'RESTAURANT_OWNER'
+      : 'CUSTOMER'
+  )
   const [formData, setFormData] = useState(initialFormData)
   const [errors, setErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    setAccountType(
+      defaultAccountType === 'RESTAURANT_OWNER'
+        ? 'RESTAURANT_OWNER'
+        : 'CUSTOMER'
+    )
+  }, [defaultAccountType])
+
+  const isOwnerRegistration = accountType === 'RESTAURANT_OWNER'
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -75,7 +98,7 @@ function Register() {
       return
     }
 
-    const registrationData = {
+    const basePayload = {
       fullName: formData.fullName.trim(),
       email: formData.email.trim().toLowerCase(),
       phone: formData.phone.trim(),
@@ -83,10 +106,19 @@ function Register() {
       address: formData.address.trim() || null,
     }
 
+    const registrationData = isOwnerRegistration
+      ? {
+          ...basePayload,
+          pinCode: formData.pinCode.trim() || null,
+        }
+      : basePayload
+
     setSubmitting(true)
 
     try {
-      const response = await register(registrationData)
+      const response = isOwnerRegistration
+        ? await registerOwner(registrationData)
+        : await register(registrationData)
 
       if (!response.success) {
         setErrorMessage(
@@ -100,8 +132,9 @@ function Register() {
       navigate('/login', {
         replace: true,
         state: {
-          successMessage:
-            'Registration successful. Please log in.',
+          successMessage: isOwnerRegistration
+            ? 'Restaurant owner account created. Please log in to onboard your restaurant.'
+            : 'Registration successful. Please log in.',
         },
       })
     } catch (error) {
@@ -172,13 +205,7 @@ function Register() {
   if (user) {
     return (
       <Navigate
-        to={
-          user.role === 'ADMIN'
-            ? '/admin'
-            : user.role === 'CUSTOMER'
-              ? '/customer'
-              : '/unauthorized'
-        }
+        to={getDashboardPath(user.role)}
         replace
       />
     )
@@ -202,13 +229,49 @@ function Register() {
                 </Link>
 
                 <h1 className="h3 mt-3">
-                  Create your account
+                  {isOwnerRegistration
+                    ? 'Register as Restaurant Partner'
+                    : 'Create your account'}
                 </h1>
 
                 <p className="qb-text-muted">
-                  Join QuickBite and enjoy your
-                  favourite food.
+                  {isOwnerRegistration
+                    ? 'Onboard your restaurant and reach local food lovers.'
+                    : 'Join QuickBite and enjoy local flavours.'}
                 </p>
+              </div>
+
+              {/* Account type switcher */}
+              <div
+                className="btn-group w-100 mb-4"
+                role="group"
+                aria-label="Choose account type"
+              >
+                <button
+                  type="button"
+                  className={`btn ${
+                    !isOwnerRegistration
+                      ? 'btn-warning fw-semibold'
+                      : 'btn-outline-secondary'
+                  }`}
+                  onClick={() => setAccountType('CUSTOMER')}
+                  disabled={submitting}
+                >
+                  Customer Account
+                </button>
+
+                <button
+                  type="button"
+                  className={`btn ${
+                    isOwnerRegistration
+                      ? 'btn-warning fw-semibold'
+                      : 'btn-outline-secondary'
+                  }`}
+                  onClick={() => setAccountType('RESTAURANT_OWNER')}
+                  disabled={submitting}
+                >
+                  Restaurant Owner
+                </button>
               </div>
 
               {/* Registration error notification */}
@@ -289,13 +352,29 @@ function Register() {
                   disabled={submitting}
                 />
 
-                {/* Optional delivery address */}
+                {isOwnerRegistration && (
+                  <InputField
+                    label="PIN Code (Optional)"
+                    name="pinCode"
+                    value={formData.pinCode}
+                    onChange={handleChange}
+                    placeholder="e.g. 411001"
+                    error={errors.pinCode}
+                    inputMode="numeric"
+                    maxLength={6}
+                    disabled={submitting}
+                  />
+                )}
+
+                {/* Optional delivery/business address */}
                 <div className="mb-3">
                   <label
                     htmlFor="address"
                     className="qb-label"
                   >
-                    Delivery Address (Optional)
+                    {isOwnerRegistration
+                      ? 'Business Contact Address (Optional)'
+                      : 'Delivery Address (Optional)'}
                   </label>
 
                   <textarea
@@ -308,7 +387,11 @@ function Register() {
                     }`}
                     value={formData.address}
                     onChange={handleChange}
-                    placeholder="Enter your delivery address"
+                    placeholder={
+                      isOwnerRegistration
+                        ? 'Enter your business contact address'
+                        : 'Enter your delivery address'
+                    }
                     autoComplete="street-address"
                     rows={3}
                     maxLength={500}
@@ -339,7 +422,9 @@ function Register() {
                 >
                   {submitting
                     ? 'Creating Account...'
-                    : 'Create Account'}
+                    : isOwnerRegistration
+                      ? 'Create Owner Account'
+                      : 'Create Account'}
                 </Button>
 
               </form>

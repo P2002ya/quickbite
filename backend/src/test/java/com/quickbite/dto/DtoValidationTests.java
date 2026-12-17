@@ -141,6 +141,7 @@ class DtoValidationTests {
                         "email",
                         "phone",
                         "address",
+                        "pinCode",
                         "role",
                         "active"
                 );

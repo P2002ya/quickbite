@@ -152,6 +152,10 @@ function RestaurantCard({ restaurant }) {
         <p className="qb-restaurant-card__location">
           <span aria-hidden="true">📍 </span>
           {city || 'Location unavailable'}
+          {' · '}
+          {Number(restaurant.deliveryFee) > 0
+            ? `₹${Number(restaurant.deliveryFee).toFixed(2)} delivery`
+            : 'Free delivery'}
         </p>
 
         <p className="qb-restaurant-card__description">

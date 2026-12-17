@@ -1,6 +1,6 @@
-
 package com.quickbite.repository;
 
+import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.entity.Restaurant;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository for QuickBite restaurants.
@@ -30,9 +31,20 @@ public interface RestaurantRepository
 
     List<Restaurant> findByOpenTrueOrderByRatingDesc();
 
+    // FC-05 ownership, approval & active visibility queries
+
+    Optional<Restaurant> findByOwner_Id(Long ownerId);
+
+    boolean existsByOwner_Id(Long ownerId);
+
+    List<Restaurant> findByApprovalStatusOrderByCreatedAtDesc(ApprovalStatus approvalStatus);
+
+    List<Restaurant> findByOpenTrueAndActiveTrueAndApprovalStatusOrderByRatingDesc(ApprovalStatus approvalStatus);
+
+    Optional<Restaurant> findByIdAndActiveTrueAndApprovalStatus(Long id, ApprovalStatus approvalStatus);
 
     /**
-     * Search open restaurants using optional filters.
+     * Search publicly eligible (open, active, and approved) restaurants using optional filters.
      *
      * A null filter means that filter is not applied.
      *
@@ -40,12 +52,14 @@ public interface RestaurantRepository
      * City: exact, case-insensitive match.
      * Cuisine: exact, case-insensitive match.
      *
-     * Closed restaurants are excluded.
+     * Closed, pending, rejected, and suspended restaurants are excluded.
      */
     @Query("""
         SELECT r
         FROM Restaurant r
         WHERE r.open = true
+          AND r.active = true
+          AND r.approvalStatus = com.quickbite.entity.ApprovalStatus.APPROVED
 
           AND (
               :name IS NULL
@@ -65,11 +79,8 @@ public interface RestaurantRepository
         ORDER BY r.rating DESC, r.name ASC
         """)
     List<Restaurant> searchOpenRestaurants(
-
             @Param("name") String name,
-
             @Param("city") String city,
-
             @Param("cuisineType") String cuisineType
     );
 }

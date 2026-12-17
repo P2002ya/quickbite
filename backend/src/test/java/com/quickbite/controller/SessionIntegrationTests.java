@@ -1,8 +1,11 @@
 
 package com.quickbite.controller;
 
+import com.quickbite.dto.auth.OwnerRegisterRequest;
 import com.quickbite.dto.auth.RegisterRequest;
 import com.quickbite.dto.user.UserResponse;
+import com.quickbite.entity.User;
+import com.quickbite.repository.UserRepository;
 import com.quickbite.service.AuthService;
 
 import com.jayway.jsonpath.JsonPath;
@@ -10,6 +13,7 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -25,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Transactional
 class SessionIntegrationTests {
@@ -34,6 +39,9 @@ class SessionIntegrationTests {
 
     @Autowired
     private AuthService authService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     private static final String TEST_PASSWORD =
             "QuickBiteTest123";
@@ -334,5 +342,39 @@ class SessionIntegrationTests {
 
         assertThat(authenticatedSession.isInvalid())
                 .isTrue();
+    }
+
+    @Test
+    void shouldRevokeExistingSessionWhenAccountIsSuspended()
+            throws Exception {
+
+        String ownerEmail = "suspended-owner-" + UUID.randomUUID() + "@example.com";
+        UserResponse owner = authService.registerOwner(new OwnerRegisterRequest(
+                "Suspended Owner",
+                ownerEmail,
+                TEST_PASSWORD,
+                "9876543210",
+                "Pune",
+                "411001"
+        ));
+
+        MockHttpSession ownerSession = login(owner, retrieveCsrfToken());
+
+        // Active session works before suspension
+        mockMvc.perform(get("/api/auth/me").session(ownerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("RESTAURANT_OWNER"));
+
+        // Suspend user in DB
+        User ownerEntity = userRepository.findById(owner.id()).orElseThrow();
+        ownerEntity.setActive(false);
+        userRepository.saveAndFlush(ownerEntity);
+
+        // Existing session is immediately rejected and invalidated
+        mockMvc.perform(get("/api/auth/me").session(ownerSession))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        assertThat(ownerSession.isInvalid()).isTrue();
     }
 }

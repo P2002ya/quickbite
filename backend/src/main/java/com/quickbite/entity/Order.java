@@ -15,6 +15,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -22,10 +24,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Customer food order with immutable delivery snapshot fields.
+ * Customer food order with immutable delivery snapshot fields, idempotency key,
+ * and optimistic locking protection.
  */
 @Entity
-@Table(name = "orders")
+@Table(
+    name = "orders",
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_orders_user_checkout_req",
+        columnNames = {"user_id", "checkout_request_id"}
+    )
+)
 public class Order {
 
     @Id
@@ -40,9 +49,18 @@ public class Order {
     @JoinColumn(name = "restaurant_id", nullable = false)
     private Restaurant restaurant;
 
+    @Column(name = "checkout_request_id", nullable = false, length = 64)
+    private String checkoutRequestId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     private OrderStatus status;
+
+    @Column(name = "subtotal_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal subtotalAmount = BigDecimal.ZERO;
+
+    @Column(name = "delivery_fee_snapshot", nullable = false, precision = 10, scale = 2)
+    private BigDecimal deliveryFeeSnapshot = BigDecimal.ZERO;
 
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
@@ -56,8 +74,24 @@ public class Order {
     @Column(name = "delivery_address", nullable = false, length = 500)
     private String deliveryAddress;
 
+    @Column(name = "delivery_pin_code", nullable = false, length = 10)
+    private String deliveryPinCode;
+
+    @Column(name = "delivery_confirmed", nullable = false)
+    private Boolean deliveryConfirmed = false;
+
+    @Column(name = "delivery_confirmed_at")
+    private LocalDateTime deliveryConfirmedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     @OneToMany(mappedBy = "order", fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
     private List<OrderItem> items = new ArrayList<>();
+
+    @OneToMany(mappedBy = "order", fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
+    private List<OrderStatusHistory> statusHistory = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -68,15 +102,21 @@ public class Order {
     public Order() {
     }
 
-    public Order(User user, Restaurant restaurant, OrderStatus status, BigDecimal totalAmount,
-                 String deliveryName, String deliveryPhone, String deliveryAddress) {
+    public Order(User user, Restaurant restaurant, String checkoutRequestId, OrderStatus status,
+                 BigDecimal subtotalAmount, BigDecimal deliveryFeeSnapshot, BigDecimal totalAmount,
+                 String deliveryName, String deliveryPhone, String deliveryAddress, String deliveryPinCode) {
         this.user = user;
         this.restaurant = restaurant;
+        this.checkoutRequestId = checkoutRequestId;
         this.status = status;
+        this.subtotalAmount = subtotalAmount;
+        this.deliveryFeeSnapshot = deliveryFeeSnapshot;
         this.totalAmount = totalAmount;
         this.deliveryName = deliveryName;
         this.deliveryPhone = deliveryPhone;
         this.deliveryAddress = deliveryAddress;
+        this.deliveryPinCode = deliveryPinCode;
+        this.deliveryConfirmed = false;
     }
 
     @PrePersist
@@ -86,6 +126,15 @@ public class Order {
         this.updatedAt = now;
         if (this.status == null) {
             this.status = OrderStatus.PLACED;
+        }
+        if (this.subtotalAmount == null) {
+            this.subtotalAmount = BigDecimal.ZERO;
+        }
+        if (this.deliveryFeeSnapshot == null) {
+            this.deliveryFeeSnapshot = BigDecimal.ZERO;
+        }
+        if (this.deliveryConfirmed == null) {
+            this.deliveryConfirmed = false;
         }
     }
 
@@ -118,12 +167,36 @@ public class Order {
         this.restaurant = restaurant;
     }
 
+    public String getCheckoutRequestId() {
+        return checkoutRequestId;
+    }
+
+    public void setCheckoutRequestId(String checkoutRequestId) {
+        this.checkoutRequestId = checkoutRequestId;
+    }
+
     public OrderStatus getStatus() {
         return status;
     }
 
     public void setStatus(OrderStatus status) {
         this.status = status;
+    }
+
+    public BigDecimal getSubtotalAmount() {
+        return subtotalAmount;
+    }
+
+    public void setSubtotalAmount(BigDecimal subtotalAmount) {
+        this.subtotalAmount = subtotalAmount;
+    }
+
+    public BigDecimal getDeliveryFeeSnapshot() {
+        return deliveryFeeSnapshot;
+    }
+
+    public void setDeliveryFeeSnapshot(BigDecimal deliveryFeeSnapshot) {
+        this.deliveryFeeSnapshot = deliveryFeeSnapshot;
     }
 
     public BigDecimal getTotalAmount() {
@@ -158,12 +231,52 @@ public class Order {
         this.deliveryAddress = deliveryAddress;
     }
 
+    public String getDeliveryPinCode() {
+        return deliveryPinCode;
+    }
+
+    public void setDeliveryPinCode(String deliveryPinCode) {
+        this.deliveryPinCode = deliveryPinCode;
+    }
+
+    public Boolean getDeliveryConfirmed() {
+        return deliveryConfirmed;
+    }
+
+    public void setDeliveryConfirmed(Boolean deliveryConfirmed) {
+        this.deliveryConfirmed = deliveryConfirmed;
+    }
+
+    public LocalDateTime getDeliveryConfirmedAt() {
+        return deliveryConfirmedAt;
+    }
+
+    public void setDeliveryConfirmedAt(LocalDateTime deliveryConfirmedAt) {
+        this.deliveryConfirmedAt = deliveryConfirmedAt;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
+    }
+
     public List<OrderItem> getItems() {
         return items;
     }
 
     public void setItems(List<OrderItem> items) {
         this.items = items;
+    }
+
+    public List<OrderStatusHistory> getStatusHistory() {
+        return statusHistory;
+    }
+
+    public void setStatusHistory(List<OrderStatusHistory> statusHistory) {
+        this.statusHistory = statusHistory;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 import java.util.Set;
@@ -12,6 +13,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
+@ActiveProfiles("test")
 class QuickbiteApplicationTests {
 
     @Autowired
@@ -23,7 +25,16 @@ class QuickbiteApplicationTests {
     }
 
     @Test
-    void verifyEightTablesAndEntityMetamodel() {
+    void verifyTestsUseIsolatedTestDatabase() {
+        String activeDatabase = (String) entityManager
+                .createNativeQuery("SELECT DATABASE()")
+                .getSingleResult();
+
+        assertThat(activeDatabase).isEqualToIgnoringCase("quickbite_test_db");
+    }
+
+    @Test
+    void verifyTenTablesAndEntityMetamodel() {
         Set<String> expectedTables = Set.of(
             "users",
             "restaurants",
@@ -32,7 +43,9 @@ class QuickbiteApplicationTests {
             "cart",
             "cart_items",
             "orders",
-            "order_items"
+            "order_items",
+            "restaurant_service_areas",
+            "order_status_history"
         );
 
         @SuppressWarnings("unchecked")
@@ -45,7 +58,7 @@ class QuickbiteApplicationTests {
             .collect(Collectors.toSet());
 
         assertThat(actualTableSet).containsExactlyInAnyOrderElementsOf(expectedTables);
-        assertThat(entityManager.getMetamodel().getEntities()).hasSize(8);
+        assertThat(entityManager.getMetamodel().getEntities()).hasSize(10);
     }
 
     @Test
@@ -62,9 +75,14 @@ class QuickbiteApplicationTests {
 
         assertThat(constraintSet).contains(
             "uk_users_email",
+            "uk_restaurants_owner_id",
             "uk_categories_name",
             "uk_cart_user_id",
             "uk_cart_items_cart_food",
+            "uk_orders_user_checkout_req",
+            "uk_restaurant_service_area",
+            "fk_restaurants_owner",
+            "fk_restaurants_reviewed_by",
             "fk_food_items_restaurant",
             "fk_food_items_category",
             "fk_cart_user",
@@ -74,7 +92,10 @@ class QuickbiteApplicationTests {
             "fk_orders_user",
             "fk_orders_restaurant",
             "fk_order_items_order",
-            "fk_order_items_food_item"
+            "fk_order_items_food_item",
+            "fk_service_areas_restaurant",
+            "fk_order_status_history_order",
+            "fk_order_status_history_user"
         );
     }
 }
