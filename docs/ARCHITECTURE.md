@@ -1,12 +1,16 @@
 # QuickBite — Architecture Overview
 
-**Last updated:** 2026-12-16  
-**Status:** Phases 1–4 completed; Phase 5 technical implementation and verification completed, documentation and Git checkpoint pending.  
-**Next phase:** Phase 6 — Restaurant Management, after Phase 5 closure and developer approval.
+<!-- QB-CURRENT-START -->
+**Current architecture checkpoint:** React → Axios → Spring Security → REST Controller → Service → Spring Data JPA Repository → Hibernate → MySQL. Auth and restaurant modules implemented through **Phase 6**, published as **`ccaf64b`**. **Phase 7 next**; full menu/cart/order flows are not yet implemented.
+<!-- QB-CURRENT-END -->
+
+**Last updated:** 2026-12-17
+**Status:** Phases 1–6 completed, including public restaurant browsing and ADMIN restaurant management.
+**Next phase:** Phase 7 — Categories and Food Items (not started).
 
 ## 1. High-Level Layered Architecture
 
-QuickBite follows a monolithic, layered full-stack architecture with strict separation of concerns. The React authentication UI, eight JPA entities, eight repositories, backend foundation and authentication APIs are implemented. Remaining business modules are planned, not yet implemented.
+QuickBite is a layered monolithic REST application. React uses Axios to call Spring MVC controllers, which delegate to services and Spring Data JPA repositories. Authentication and restaurant workflows are implemented; menu, cart and checkout business flows are future phases.
 
 ```text
 React frontend (Vite, JavaScript, Bootstrap, React Router)
@@ -211,10 +215,11 @@ CustomerHome and AdminHome are authentication verification placeholders, not com
 | 2 — Database Schema & Domain Modeling | Completed |
 | 3 — Backend Foundation & Repositories | Completed |
 | 4 — Authentication & Spring Security | Completed |
-| 5 — React Authentication UI | Technically completed; documentation and Git checkpoint pending |
-| 6–15 | Pending |
+| 5 — React Authentication UI | Completed |
+| 6 — Restaurant Management | Completed (published `ccaf64b`) |
+| 7–15 | Pending |
 
-Latest Phase 5 verification (2026-12-16):
+Historical Phase 5 verification (2026-12-16; newer Phase 6 regression: 112/112):
 
 - Backend clean test: 83 passed, zero failures, errors or skipped tests; 33 production Java files and 12 test files.
 - Backend startup: Java 21.0.11, Spring Boot 4.2.0, Hibernate 7.4.15.Final, Tomcat 11.0.27, MySQL 8.0.46, eight repositories, port 8080, 15.453 seconds.
@@ -231,4 +236,4 @@ Latest Phase 5 verification (2026-12-16):
 - Local admin verification used a controlled development-only role update; it is not a production provisioning mechanism.
 - Additional development expenditure: ₹0. Free tools may have usage limits.
 - Read the continuity documents before each phase; update progress and decision log after verified work. See [DEVELOPMENT-ROADMAP.md](DEVELOPMENT-ROADMAP.md), [PROGRESS.md](PROGRESS.md), [DECISION-LOG.md](DECISION-LOG.md) and [MASTER-PROMPT.md](MASTER-PROMPT.md).
-- Phase 6 begins only after Phase 5 documentation, credential exclusion verification, local Git checkpoint and developer approval. No GitHub push is implied.
+- Phase 6 was completed and published. Phase 7 is next and requires inspecting the existing category/food-item schema and repositories.

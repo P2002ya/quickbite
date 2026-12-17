@@ -1,6 +1,10 @@
 # QuickBite — Database Design (Phase 2 Approved Schema)
 
-**Database:** `quickbite_db` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`)  
+<!-- QB-CURRENT-START -->
+**Current feature maturity (2026-12-17):** All **8 tables** and JPA mappings exist. Authentication and restaurant management are implemented through **Phase 6**, published as **`ccaf64b`**. Category/FoodItem, cart and order workflows are not all implemented simply because their tables and repository interfaces exist. **Phase 7 next.** No database-schema changes are made by this documentation update.
+<!-- QB-CURRENT-END -->
+
+**Database:** `quickbite_db` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`)
 **Schema Management (Option B):** Non-destructive `backend/src/main/resources/db/schema.sql` executed before Hibernate `spring.jpa.hibernate.ddl-auto=validate` (no Flyway, no `create`/`create-drop`).
 
 ---
@@ -223,7 +227,7 @@ erDiagram
 3. Start or test the backend (`.\mvnw.cmd test` or `.\mvnw.cmd spring-boot:run`):
    - `spring.sql.init.mode=${SQL_INIT_MODE:always}` runs `classpath:db/schema.sql` (`CREATE TABLE IF NOT EXISTS ...`) **before** Hibernate starts.
    - `spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:validate}` validates all 8 entity mappings against `quickbite_db`.
-4. To initialize manually via MySQL CLI/Workbench (if setting `SQL_INIT_MODE=never`): execute [schema.sql](file:///c:/Users/Dell/eclipse-workspace/QuikeBite/backend/src/main/resources/db/schema.sql) against `quickbite_db`.
+4. To initialize manually via MySQL CLI/Workbench (if setting `SQL_INIT_MODE=never`): execute [schema.sql](../backend/src/main/resources/db/schema.sql) against `quickbite_db`.
 5. Verify tables in MySQL:
    ```sql
    USE quickbite_db;

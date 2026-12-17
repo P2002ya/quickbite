@@ -1,9 +1,13 @@
 # QuickBite — Authentication & Spring Security
 
-**Last updated:** 2026-12-16  
-**Phases:** 4 — Authentication & Spring Security; 5 — React Authentication UI  
-**Status:** Phase 4 completed; Phase 5 implementation and local integration verified, documentation and Git checkpoint pending.  
-**Next:** Phase 6 — Restaurant Management, after Phase 5 closure and approval.
+<!-- QB-CURRENT-START -->
+**Current project checkpoint:** Authentication and React session flows completed in Phases 4–5. Restaurant Phase 6 completed and published as **`ccaf64b`**; **Phase 7 next**. This document describes authentication, not production security certification.
+<!-- QB-CURRENT-END -->
+
+**Last updated:** 2026-12-17
+**Phases:** 4 — Authentication & Spring Security; 5 — React Authentication UI
+**Status:** Authentication Phases 4–5 complete. Phase 6 restaurant management also completed and published.
+**Next:** Phase 7 — Categories and Food Items (not started).
 
 ## 1. Architecture and scope
 
@@ -267,4 +271,4 @@ Five local user records were checked: four CUSTOMER, one ADMIN, all active with 
 
 Backend technical checks passed within Phase 4 scope and local frontend session/cookie integration was verified in Phase 5. MockMvc is not a real browser; browser checks were manual. Automated frontend tests, malformed response simulation, cross-tab concurrency, server-side idempotency and formal accessibility audits remain pending. Role tests use test-only endpoints and mock principals; future ownership checks are not yet proven. Production HTTPS, cookie policy, session expiry/revocation, brute-force protection, admin provisioning, dedicated test database and broader security review remain to be addressed before production use. Existing sessions may retain previously loaded roles or active status until reauthentication or explicit invalidation. No claim of complete production security.
 
-Preserve the eight tables, 15-phase roadmap, response envelope, existing repositories and approved technology stack. Read AGENTS.md, README.md, MASTER-PROMPT.md, ARCHITECTURE.md, DATABASE-DESIGN.md, DEVELOPMENT-ROADMAP.md, PROGRESS.md, DECISION-LOG.md and this file before Phase 6. No paid services or silent architecture changes. Additional development expenditure: ₹0. Phase 5 documentation, credential exclusions and local Git checkpoint must be verified before final freeze and approval to start Phase 6.
+Preserve the eight tables, 15-phase roadmap, response envelope, repository/security contracts and approved stack. Phase 6 completed and published as `ccaf64b`; Phase 7 is next. The Phase 4–5 verification notes above are historical. No paid tools or silent changes.

@@ -1,24 +1,25 @@
 # QuickBite — Full Stack Food Delivery Web Application
 
+Development status: [PROGRESS.md](docs/PROGRESS.md).
+
 QuickBite is a Java full-stack food delivery portfolio project developed incrementally against a seven-day capstone target. It uses React, Java 21, Spring Boot and MySQL in a layered monolithic architecture.
 
-> **Current status (2026-12-16):** Phases 1–4 completed. Phase 5 (React Authentication UI) implementation and local integration testing completed; documentation and local Git checkpoint pending. Next: Phase 6 — Restaurant Management, after approval. The application is not yet a complete food delivery system or production deployment.
 
 ## Features and development status
 
 ### Implemented
 
-- Eight-table relational database and eight JPA entities and repositories, with 29 custom derived repository methods.
-- Standard REST response envelope, feature-specific DTOs, Bean Validation and centralized exception handling.
-- Customer registration, login, logout and session restoration using Spring Security and BCrypt.
-- Session-backed CSRF protection, restricted local CORS and CUSTOMER/ADMIN authorization.
-- React registration and login forms, reusable UI components, responsive navigation, protected routes and error recovery.
-- Customer and administrator placeholder dashboards for authentication verification.
-
+- Eight-table MySQL schema, eight JPA entities and eight Spring Data JPA repositories.
+- REST DTOs, validation, standard API responses and centralized exception handling.
+- CUSTOMER registration, login/logout and session restoration with Spring Security, BCrypt and session-backed CSRF.
+- React protected routes, responsive navigation and authentication UI.
+- Public restaurant list, search and details pages, with illustrative local restaurant images.
+- ADMIN restaurant creation, editing and open/close control, with React management screens.
+- Phase 6 verification: 112/112 backend tests and successful Vite production build (135 modules).
+- Customer and ADMIN home dashboards are not yet full operational dashboards.
 ### Planned
 
-Restaurant management and browsing, categories and food menus, search, shopping cart, customer profile, delivery address, transactional checkout, order history and status management, full admin dashboard, final integration and security review.
-
+Phase 7 category/food-item APIs and menu UI; later customer cart, profile/delivery-address, checkout/order workflows, full ADMIN features, end-to-end tests, security hardening and production deployment.
 ## Tech stack
 
 | Layer | Technologies |
@@ -188,8 +189,8 @@ Manual browser checks also covered responsive layouts, keyboard navigation, vali
 | 2 | Database Schema & Domain Modeling | Completed |
 | 3 | Backend Foundation & Repositories | Completed |
 | 4 | Authentication & Spring Security | Completed |
-| 5 | React Authentication UI | Technical work complete; checkpoint pending |
-| 6 | Restaurant Management | Next after approval |
+| 5 | React Authentication UI | Completed |
+| 6 | Restaurant Management | Completed — `ccaf64b` |
 | 7 | Categories, Food Items & Search | Pending |
 | 8 | Shopping Cart | Pending |
 | 9 | Customer Profile & Delivery Address | Pending |
@@ -204,13 +205,14 @@ The seven-day schedule is a target, not a guarantee. No additional paid developm
 
 ## Known limitations
 
-Business modules and complete dashboards remain unfinished. Production HTTPS and cookie policy, rate limiting, session revocation, administrator provisioning, resource ownership checks, dedicated test database, automated frontend tests and formal accessibility review remain pending. The local Git checkpoint and GitHub publication are not yet verified. Do not include credentials, real customer data, session IDs or live CSRF tokens in the repository.
+Category/menu, cart, checkout, order and complete ADMIN workflows remain pending. Automated frontend testing, dedicated test database, production TLS/cookies, rate limiting, session revocation, admin provisioning, ownership checks and formal accessibility testing remain open review items. Phase 6 is on GitHub as `ccaf64b`; this is not a production release. Do not commit passwords or real customer data.
 
 ## Project documentation
 
 - [AGENTS.md](AGENTS.md) — Development rules and architecture guardrails.
 - [MASTER-PROMPT.md](docs/MASTER-PROMPT.md) — Master requirements and scope.
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — Layered architecture.
+- [Technical documentation](docs/technical/00-START-HERE.md) — Source-based diagrams and reuse reference.
 - [DATABASE-DESIGN.md](docs/DATABASE-DESIGN.md) — Eight-table schema, constraints and ER diagram.
 - [AUTHENTICATION.md](docs/AUTHENTICATION.md) — Backend security and frontend authentication.
 - [DEVELOPMENT-ROADMAP.md](docs/DEVELOPMENT-ROADMAP.md) — Approved 15-phase roadmap.

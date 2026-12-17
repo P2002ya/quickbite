@@ -1,6 +1,8 @@
 # QuickBite — Master Project Specification
 
-**Last updated:** 2026-12-16
+Current status: see [PROGRESS.md](PROGRESS.md).
+
+**Last updated:** 2026-12-17 — Phase 6 closure
 
 ## 1. Project Context
 
@@ -46,27 +48,8 @@ React Frontend → Axios → Spring Security Filter Chain
 
 ---
 
-## 4. Core Modules and Implementation Status
-
-| Module | Status at Phase 5 technical checkpoint |
-|---|---|
-| User registration | Implemented and locally verified |
-| User login and logout | Implemented and locally verified |
-| Session restoration and CUSTOMER/ADMIN route protection | Implemented and locally verified |
-| Restaurant browsing and management | Pending — Phase 6 |
-| Food menu, categories, search and availability | Pending — Phase 7 |
-| Shopping cart and quantity management | Pending — Phase 8 |
-| Customer profile and delivery address management | Pending — Phase 9 |
-| Checkout and order placement | Pending — Phase 10 |
-| Order history and status management | Pending — Phase 11 |
-| Admin dashboard and management | Pending — Phase 12 |
-| Responsive frontend | Authentication UI implemented; remaining views pending, integration in Phase 13 |
-| Testing and security review | Ongoing; comprehensive review in Phase 14 |
-| Documentation, GitHub and final delivery | Ongoing; final delivery in Phase 15 |
-
-Customer and admin home pages are authentication verification placeholders, not complete dashboards. Additional features must be proposed separately and must not delay the core application. Reviews, rating submissions, coupons, live maps and payment gateway integrations or mocks remain outside the approved core scope.
-
----
+## 4. Core scope
+Authentication, restaurant browsing/management, categories and food menu/search, cart, profile/address, checkout, order history/status, admin dashboard, responsive UI, testing and final delivery. See roadmap for phase order and progress for implementation status. Reviews, rating submissions, coupons, live maps and payment integrations or mocks are out of scope.
 
 ## 5. Mandatory Business Rules
 
@@ -96,42 +79,5 @@ Customer and admin home pages are authentication verification placeholders, not 
 
 ---
 
-## 7. Permanent Development and Continuity Rules
-
-Before starting a phase, read [AGENTS.md](../AGENTS.md), [README.md](../README.md), this specification, [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE-DESIGN.md](DATABASE-DESIGN.md), [DEVELOPMENT-ROADMAP.md](DEVELOPMENT-ROADMAP.md), [PROGRESS.md](PROGRESS.md), [DECISION-LOG.md](DECISION-LOG.md) and [AUTHENTICATION.md](AUTHENTICATION.md).
-
-- Use actual source files as the implementation source of truth and the latest verified progress checkpoint for current status.
-- Never rely on an AI agent remembering earlier conversations. Inspect existing implementation before generating code.
-- Execute one approved phase at a time. Provide its scope, file structure, implementation steps, verification and documentation checkpoint. Stop before starting the next phase until the developer explicitly approves.
-- Preserve working code, existing architectural decisions and the eight-table schema. Raise conflicts or proposed changes before implementation; never silently redesign the project.
-- For manual development, provide beginner-friendly instructions, file creation commands when needed and complete replacement code for edited files.
-- For documentation updates, request the complete existing file and return a complete updated replacement, preserving historical evidence. Avoid unnecessary terminal inspection commands; use commands when needed for actual build, runtime, database or Git verification.
-- Record verified results, failures, limitations and decisions in PROGRESS.md and DECISION-LOG.md. Distinguish automated tests from developer-confirmed manual checks. Never fabricate verification or mark unfinished features complete.
-- Keep credentials, local configuration and generated build artifacts out of Git. Verify exclusions before committing. Do not push without approval.
-
----
-
-## 8. Current Handoff
-
-Phases 1–4 are completed. Phase 5 authentication UI implementation and local integration verification are technically complete (15/16 steps); documentation closure and local Git checkpoint remain pending at this handoff. Latest backend regression: 83 tests passed, zero failures, errors or skipped tests. Frontend production build succeeded. No production deployment is claimed.
-
-Phase 6 — Restaurant Management is next, only after the Phase 5 completion gate and explicit developer approval. Consult the latest PROGRESS.md and DEVELOPMENT-ROADMAP.md rather than treating this dated handoff as a permanent status.
-
-Production HTTPS and cookie configuration, rate limiting, session revocation, controlled production admin provisioning, dedicated test database, automated frontend tests and broader security/accessibility review remain pending. No new paid tooling or architecture changes are authorized by this document.
-
-## Mandatory GitHub Synchronization Rules — Approved 2026-12-16
-
-1. Preserve the existing Git history, architecture, database, security rules and 15-phase roadmap. Never force-push or reset history without approval.
-2. Verify the Git branch, remote and GitHub repository before each phase.
-3. Before completing a phase, verify backend tests, frontend build, integration, responsive UI and working images.
-4. Update PROGRESS.md, DECISION-LOG.md and relevant documentation. Update README.md only when necessary.
-5. Review Git changes and check for secrets before committing.
-6. Stage verified changes, commit locally and verify the working tree.
-7. Request explicit approval before pushing to GitHub.
-8. Fetch remote changes and resolve conflicts safely before pushing. Never force-push by default.
-9. Verify GitHub synchronization after pushing.
-10. Provide a phase completion report and wait for approval before starting the next phase.
-
-Repository: https://github.com/P2002ya/quickbite
-
-These rules supplement all existing instructions.
+## Development workflow
+Follow [AGENTS.md](../AGENTS.md). Current status is maintained in PROGRESS.md only.
