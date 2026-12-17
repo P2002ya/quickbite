@@ -17,5 +17,7 @@ public interface RestaurantServiceAreaRepository extends JpaRepository<Restauran
 
     Optional<RestaurantServiceArea> findByRestaurant_IdAndPinCode(Long restaurantId, String pinCode);
 
+    Optional<RestaurantServiceArea> findByRestaurant_IdAndPinCodeAndActiveTrue(Long restaurantId, String pinCode);
+
     boolean existsByRestaurant_IdAndPinCodeAndActiveTrue(Long restaurantId, String pinCode);
 }

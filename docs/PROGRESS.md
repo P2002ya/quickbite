@@ -1,11 +1,11 @@
 # QuickBite — Development progress
 
 ## Current checkpoint — 2026-12-17
-- Phases 1–6 completed (6/15); Foundation Correction **FC-01 through FC-13 completed** (ready for Git commit/push approval and Phase 7 entry).
+- Phases 1–7 completed (7/15); Foundation Correction **FC-01 through FC-14** synchronized to `origin/main` at commit `b6d1dd7`.
 - Database & schema: `quickbite_db` safely migrated to **10 tables** (`5` users, `4` legacy restaurants `118–121` preserved & backfilled to `APPROVED`); `quickbite_test_db` isolated under Spring `test` profile.
-- Security & workflows: 3 roles (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), `ActiveUserSessionFilter` (immediate HTTP `401` session revocation on suspension), owner registration & onboarding (`/api/auth/register-owner`, `/api/owner/**`), admin approval/rejection/suspension & user governance (`/api/admin/**`), and React UI (`/register-owner`, `/owner`, `/admin/restaurants`, `/admin/users`).
-- Verification: `.\mvnw.cmd test` against `quickbite_test_db` -> **130/130 passed** (`0` failures/errors); `npm run build` -> **137 modules** (`18.18s`); live HTTP smoke tests on `localhost:8080` + `localhost:5173` passed. **Interactive browser DOM testing remains pending.**
-- Next: Commit/push approval for Foundation Correction, then **Phase 7 — Categories, Food Items & Search**.
+- Phase 7 completed: global `categories`, owner-isolated & admin `food_items` menu management, public restaurant menus, Smart Meal Finder (`/meals` with keyword, category, vegetarian, budget & PIN filters), and restaurant PIN-code delivery serviceability (`/api/owner/service-areas`, `/api/admin/**`, `/api/restaurants/{id}/serviceability`), with final consistency review fixes applied.
+- Verification: `.\mvnw.cmd clean test` against `quickbite_test_db` -> **133/133 passed** (`0` failures/errors/skipped); `npm run build` -> **144 modules** (`22.70s`). **Interactive browser DOM testing remains pending** (Chrome DevTools remote debugging `DevToolsActivePort` disabled).
+- Next: Start **Phase 8 — Shopping Cart**.
 
 ## Completed milestones
 | Phase | Outcome | Recorded evidence |
@@ -37,4 +37,9 @@ Append at most 15 lines per phase: date, scope, completed work, test/build/manua
 ### FC-11 to FC-14 Summary (2026-12-17)
 - **Security Hardening (`FC-11`):** Added `ActiveUserSessionFilter` to revoke existing HTTP sessions immediately (`401`) upon user suspension or role mismatch; added regression tests for suspended-session revocation and CSRF enforcement on owner/admin endpoints (`130/130` backend tests passed on `quickbite_test_db`, `137` frontend modules built in `18.18s`).
 - **Live Smoke Check:** Verified `localhost:5173` (`200`) and `localhost:8080` (`quickbite_test_db`) end-to-end across customer/owner registration, onboarding (`PENDING` hidden `404`), admin approve (`200`), suspend (`404`), reject, and suspended-session revocation (`401`). **Interactive browser testing remains pending** (Chrome DevTools remote debugging disabled).
-- **Docs & Git Readiness (`FC-12`–`FC-14`):** Reconciled `AGENTS.md`, `README.md`, `MASTER-PROMPT.md`, `ARCHITECTURE.md`, `DATABASE-DESIGN.md`, `AUTHENTICATION.md`, `PROGRESS.md`, and `DECISION-LOG.md`. Ready for single Foundation Correction commit/push approval and **Phase 7**.
+- **Docs & Git Readiness (`FC-12`–`FC-14`):** Reconciled `AGENTS.md`, `README.md`, `MASTER-PROMPT.md`, `ARCHITECTURE.md`, `DATABASE-DESIGN.md`, `AUTHENTICATION.md`, `PROGRESS.md`, and `DECISION-LOG.md`. Foundation Correction committed & pushed to `origin/main` as `b6d1dd7`.
+
+### Phase 7 Summary — Categories, Food Items & Search (2026-12-17)
+- **Backend APIs:** Implemented global category management (`/api/categories`, `/api/admin/categories`), owner-isolated menu CRUD & availability (`/api/owner/menu`), admin menu/PIN management (`/api/admin/restaurants/{id}/menu`, `/api/admin/menu/{id}`, `/api/admin/**`), public restaurant menu/serviceability (`/api/restaurants/{id}/menu`, `/{id}/service-areas`, `/{id}/serviceability`, PIN filter on `/search`), and Smart Meal Finder (`/api/food-items/search`, `/api/food-items/{id}`).
+- **Frontend UI:** Added Smart Meal Finder (`/meals`), PIN serviceability & menu filtering on restaurant pages, Owner Dashboard tabs (Menu Management & Delivery PIN Codes), Admin Category (`/admin/categories`) & Restaurant Menu (`/admin/restaurants/:id/menu`) pages, local food photography helper (`foodImages.js`), and `Home.jsx`/`Navbar.jsx` links.
+- **Verification:** Added `Phase7CategoryFoodSearchIntegrationTests`; final review tightened inactive-category visibility in `FoodItemService` and suspended-restaurant guards in `ServiceAreaService`. `.\mvnw.cmd clean test` on `quickbite_test_db` -> **133/133 passed** (`0` failures/errors/skipped); `npm run build` -> **144 modules** (`22.70s`). Interactive browser DOM check remains pending (`DevToolsActivePort` disabled); Phase 7 committed and pushed to `origin/main`.

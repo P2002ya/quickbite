@@ -204,6 +204,13 @@ function AdminRestaurantPage() {
             </Link>
 
             <Link
+              to="/admin/categories"
+              className="qb-btn qb-btn-outline"
+            >
+              Manage Categories
+            </Link>
+
+            <Link
               to="/admin/users"
               className="qb-btn qb-btn-outline"
             >
@@ -523,6 +530,13 @@ function AdminRestaurantPage() {
                         className="qb-btn qb-btn-outline"
                       >
                         Edit Restaurant
+                      </Link>
+
+                      <Link
+                        to={`/admin/restaurants/${restaurant.id}/menu`}
+                        className="qb-btn qb-btn-outline"
+                      >
+                        Manage Menu &amp; PINs
                       </Link>
 
                       <button

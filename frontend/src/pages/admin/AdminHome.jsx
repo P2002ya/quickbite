@@ -32,6 +32,13 @@ function AdminHome() {
             </Link>
 
             <Link
+              to="/admin/categories"
+              className="qb-btn qb-btn-outline"
+            >
+              Manage Categories
+            </Link>
+
+            <Link
               to="/admin/users"
               className="qb-btn qb-btn-outline"
             >

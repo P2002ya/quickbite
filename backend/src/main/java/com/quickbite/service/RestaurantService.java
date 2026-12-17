@@ -70,16 +70,30 @@ public class RestaurantService {
             String name,
             String city,
             String cuisineType) {
+        return searchRestaurants(name, city, cuisineType, null);
+    }
+
+    public List<RestaurantResponse> searchRestaurants(
+            String name,
+            String city,
+            String cuisineType,
+            String pinCode) {
 
         String cleanName = normalizeFilter(name);
         String cleanCity = normalizeFilter(city);
         String cleanCuisine = normalizeFilter(cuisineType);
+        String cleanPin = normalizeFilter(pinCode);
+
+        if (cleanPin != null && !PIN_CODE_PATTERN.matcher(cleanPin).matches()) {
+            throw new BadRequestException("Enter a valid 6-digit Indian PIN code");
+        }
 
         List<Restaurant> restaurants;
 
         if (cleanName == null
                 && cleanCity == null
-                && cleanCuisine == null) {
+                && cleanCuisine == null
+                && cleanPin == null) {
 
             restaurants = restaurantRepository
                     .findByOpenTrueAndActiveTrueAndApprovalStatusOrderByRatingDesc(
@@ -89,10 +103,11 @@ public class RestaurantService {
         } else {
 
             restaurants = restaurantRepository
-                    .searchOpenRestaurants(
+                    .searchOpenRestaurantsWithPinCode(
                             cleanName,
                             cleanCity,
-                            cleanCuisine
+                            cleanCuisine,
+                            cleanPin
                     );
         }
 

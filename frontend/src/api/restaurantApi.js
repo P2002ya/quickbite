@@ -21,6 +21,7 @@ export async function searchRestaurants({
   name = '',
   city = '',
   cuisineType = '',
+  pinCode = '',
 } = {}) {
   const params = {}
 
@@ -36,11 +37,27 @@ export async function searchRestaurants({
     params.cuisineType = cuisineType.trim()
   }
 
+  if (String(pinCode).trim()) {
+    params.pinCode = String(pinCode).trim()
+  }
+
   const response = await axiosClient.get(
     '/restaurants/search',
     { params }
   )
 
+  return response.data
+}
+
+export async function getRestaurantServiceAreas(id) {
+  const response = await axiosClient.get(`/restaurants/${id}/service-areas`)
+  return response.data
+}
+
+export async function checkRestaurantServiceability(id, pinCode) {
+  const response = await axiosClient.get(`/restaurants/${id}/serviceability`, {
+    params: { pinCode: String(pinCode).trim() },
+  })
   return response.data
 }
 
@@ -233,5 +250,57 @@ export async function updateOwnerRestaurantStatus(open) {
     { headers }
   )
 
+  return response.data
+}
+
+export async function getOwnerServiceAreas() {
+  const response = await axiosClient.get('/owner/service-areas')
+  return response.data
+}
+
+export async function addOwnerServiceArea(data) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.post('/owner/service-areas', data, { headers })
+  return response.data
+}
+
+export async function updateOwnerServiceAreaStatus(id, active) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.patch(
+    `/owner/service-areas/${id}/status`,
+    { active },
+    { headers }
+  )
+  return response.data
+}
+
+export async function deleteOwnerServiceArea(id) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.delete(`/owner/service-areas/${id}`, { headers })
+  return response.data
+}
+
+export async function getAdminServiceAreas(restaurantId) {
+  const response = await axiosClient.get(`/admin/restaurants/${restaurantId}/service-areas`)
+  return response.data
+}
+
+export async function addAdminServiceArea(restaurantId, data) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.post(
+    `/admin/restaurants/${restaurantId}/service-areas`,
+    data,
+    { headers }
+  )
+  return response.data
+}
+
+export async function updateAdminServiceAreaStatus(areaId, active) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.patch(
+    `/admin/service-areas/${areaId}/status`,
+    { active },
+    { headers }
+  )
   return response.data
 }

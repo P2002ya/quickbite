@@ -167,6 +167,16 @@ async function handleLogout() {
 
                     <li className="nav-item">
                       <NavLink
+                        to="/meals"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Smart Meal Finder
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
                         to="/login"
                         className={getNavLinkClass}
                         onClick={closeMenu}
@@ -210,6 +220,16 @@ async function handleLogout() {
                         onClick={closeMenu}
                       >
                         Restaurants
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/meals"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Smart Meal Finder
                       </NavLink>
                     </li>
 
@@ -275,6 +295,16 @@ async function handleLogout() {
                         onClick={closeMenu}
                       >
                         Restaurants
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/admin/categories"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Categories
                       </NavLink>
                     </li>
 

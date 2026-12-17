@@ -22,12 +22,11 @@ function Home() {
         </h1>
 
         <h2 className="h3 mb-3">
-          Delicious food, delivered to your doorstep.
+          Local flavours. Smarter choices.
         </h2>
 
         <p className="qb-text-muted mb-4">
-          Discover restaurants, explore your favourite
-          meals and enjoy convenient food delivery.
+          Discover restaurants, use the Smart Meal Finder by budget or PIN code, and enjoy local food delivery.
         </p>
 
         <div className="d-flex flex-wrap justify-content-center gap-3">
@@ -37,6 +36,13 @@ function Home() {
             className="qb-btn qb-btn-primary"
           >
             Explore Restaurants
+          </Link>
+
+          <Link
+            to="/meals"
+            className="qb-btn qb-btn-outline"
+          >
+            Smart Meal Finder
           </Link>
 
           {!loading && dashboardPath && (

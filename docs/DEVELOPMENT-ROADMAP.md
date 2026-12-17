@@ -10,8 +10,8 @@ Seven-day target; no additional expenditure. Follow AGENTS.md. Detailed historic
 | 4 | Authentication & Spring Security | Completed |
 | 5 | React Authentication UI | Completed |
 | 6 | Restaurant Management | Completed |
-| 7 | Categories, Food Items & Search | Next — not started |
-| 8 | Shopping Cart | Pending |
+| 7 | Categories, Food Items & Search | Completed |
+| 8 | Shopping Cart | Next — not started |
 | 9 | Customer Profile & Delivery Address | Pending |
 | 10 | Checkout & Order Processing | Pending |
 | 11 | Order History & Status Management | Pending |

@@ -12,6 +12,7 @@ const emptyFilters = {
   name: '',
   city: '',
   cuisineType: '',
+  pinCode: '',
 }
 
 function RestaurantListPage() {
@@ -91,6 +92,7 @@ function RestaurantListPage() {
       name: filters.name.trim(),
       city: filters.city.trim(),
       cuisineType: filters.cuisineType.trim(),
+      pinCode: filters.pinCode.trim(),
     })
   }
 
@@ -136,7 +138,7 @@ function RestaurantListPage() {
         >
           <div className="row g-3 align-items-end">
 
-            <div className="col-12 col-lg-4">
+            <div className="col-12 col-lg-3">
               <label
                 htmlFor="restaurantName"
                 className="qb-label"
@@ -155,7 +157,7 @@ function RestaurantListPage() {
               />
             </div>
 
-            <div className="col-12 col-md-6 col-lg-3">
+            <div className="col-12 col-md-4 col-lg-3">
               <label
                 htmlFor="restaurantCity"
                 className="qb-label"
@@ -174,7 +176,7 @@ function RestaurantListPage() {
               />
             </div>
 
-            <div className="col-12 col-md-6 col-lg-3">
+            <div className="col-12 col-md-4 col-lg-2">
               <label
                 htmlFor="restaurantCuisine"
                 className="qb-label"
@@ -189,6 +191,27 @@ function RestaurantListPage() {
                 className="qb-input"
                 placeholder="e.g. Indian"
                 value={filters.cuisineType}
+                onChange={handleInputChange}
+              />
+            </div>
+
+            <div className="col-12 col-md-4 col-lg-2">
+              <label
+                htmlFor="restaurantPinCode"
+                className="qb-label"
+              >
+                Delivery PIN Code
+              </label>
+
+              <input
+                id="restaurantPinCode"
+                name="pinCode"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                className="qb-input"
+                placeholder="e.g. 411001"
+                value={filters.pinCode}
                 onChange={handleInputChange}
               />
             </div>

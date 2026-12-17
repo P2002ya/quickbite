@@ -83,4 +83,44 @@ public interface RestaurantRepository
             @Param("city") String city,
             @Param("cuisineType") String cuisineType
     );
+
+    /**
+     * Search publicly eligible restaurants including optional PIN-code serviceability filter.
+     */
+    @Query("""
+        SELECT r
+        FROM Restaurant r
+        WHERE r.open = true
+          AND r.active = true
+          AND r.approvalStatus = com.quickbite.entity.ApprovalStatus.APPROVED
+          AND (
+              :name IS NULL
+              OR LOCATE(LOWER(:name), LOWER(r.name)) > 0
+          )
+          AND (
+              :city IS NULL
+              OR LOWER(r.city) = LOWER(:city)
+          )
+          AND (
+              :cuisineType IS NULL
+              OR LOWER(r.cuisineType) = LOWER(:cuisineType)
+          )
+          AND (
+              :pinCode IS NULL
+              OR EXISTS (
+                  SELECT 1
+                  FROM RestaurantServiceArea sa
+                  WHERE sa.restaurant.id = r.id
+                    AND sa.active = true
+                    AND sa.pinCode = :pinCode
+              )
+          )
+        ORDER BY r.rating DESC, r.name ASC
+        """)
+    List<Restaurant> searchOpenRestaurantsWithPinCode(
+            @Param("name") String name,
+            @Param("city") String city,
+            @Param("cuisineType") String cuisineType,
+            @Param("pinCode") String pinCode
+    );
 }

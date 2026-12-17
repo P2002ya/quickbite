@@ -9,14 +9,17 @@ import CustomerHome from '../pages/customer/CustomerHome'
 import AdminHome from '../pages/admin/AdminHome'
 import OwnerDashboardPage from '../pages/owner/OwnerDashboardPage'
 
-// Phase 6 - Public restaurant pages
+// Phase 6 - Public restaurant pages & Phase 7 Smart Meal Finder
 import RestaurantListPage from '../pages/restaurant/RestaurantListPage'
 import RestaurantDetailsPage from '../pages/restaurant/RestaurantDetailsPage'
+import SmartMealFinderPage from '../pages/food/SmartMealFinderPage'
 
-// Phase 6 / FC - ADMIN restaurant & user management
+// Phase 6 / FC / Phase 7 - ADMIN management
 import AdminRestaurantPage from '../pages/admin/AdminRestaurantPage'
 import CreateRestaurantPage from '../pages/admin/CreateRestaurantPage'
 import EditRestaurantPage from '../pages/admin/EditRestaurantPage'
+import AdminRestaurantMenuPage from '../pages/admin/AdminRestaurantMenuPage'
+import AdminCategoryPage from '../pages/admin/AdminCategoryPage'
 import AdminUsersPage from '../pages/admin/AdminUsersPage'
 
 import Unauthorized from '../pages/Unauthorized'
@@ -62,6 +65,11 @@ function AppRoutes() {
       <Route
         path="/restaurants/:id"
         element={<RestaurantDetailsPage />}
+      />
+
+      <Route
+        path="/meals"
+        element={<SmartMealFinderPage />}
       />
 
       {/* Customer protected route */}
@@ -137,6 +145,28 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
             <AdminUsersPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ADMIN category management */}
+
+      <Route
+        path="/admin/categories"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminCategoryPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ADMIN restaurant menu & service area management */}
+
+      <Route
+        path="/admin/restaurants/:id/menu"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminRestaurantMenuPage />
           </ProtectedRoute>
         }
       />

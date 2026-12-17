@@ -16,4 +16,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     boolean existsByNameIgnoreCase(String name);
 
     List<Category> findByActiveTrueOrderByNameAsc();
+
+    List<Category> findAllByOrderByNameAsc();
 }
