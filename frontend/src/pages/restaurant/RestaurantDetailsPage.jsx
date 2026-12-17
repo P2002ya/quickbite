@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import AlertMessage from '../../components/common/AlertMessage'
 import FoodItemCard from '../../components/food/FoodItemCard'
+import useCart from '../../hooks/useCart'
 
 import {
   checkRestaurantServiceability,
@@ -23,6 +25,7 @@ const restaurantPhotos = [
 
 function RestaurantDetailsPage() {
   const { id } = useParams()
+  const { error: cartError, notice: cartNotice, clearFeedback, cartCount } = useCart()
 
   const [restaurant, setRestaurant] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -403,11 +406,22 @@ function RestaurantDetailsPage() {
 
             {/* Public Menu Section */}
             <section className="border-top pt-4">
+              <AlertMessage type="error" message={cartError} onClose={clearFeedback} />
+              <AlertMessage type="success" message={cartNotice} onClose={clearFeedback} />
+
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                 <div>
                   <h2 className="h4 mb-1">Food Menu</h2>
                   <p className="qb-text-muted small mb-0">
                     {menuItems.length} available dish(es) shown
+                    {cartCount > 0 && (
+                      <>
+                        {' · '}
+                        <Link to="/cart" className="fw-semibold">
+                          View Cart ({cartCount})
+                        </Link>
+                      </>
+                    )}
                   </p>
                 </div>
 

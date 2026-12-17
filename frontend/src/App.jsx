@@ -1,6 +1,7 @@
 
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
+import CartConflictModal from './components/cart/CartConflictModal'
 import AppRoutes from './routes/AppRoutes'
 
 function App() {
@@ -13,6 +14,7 @@ function App() {
         <AppRoutes />
       </div>
 
+      <CartConflictModal />
       <Footer />
 
     </div>

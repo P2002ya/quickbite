@@ -1,29 +1,67 @@
-
 import { Link } from 'react-router-dom'
+import useAuth from '../../hooks/useAuth'
+import useCart from '../../hooks/useCart'
 
 function CustomerHome() {
+  const { user } = useAuth()
+  const { cart, cartCount } = useCart()
+
   return (
     <main className="qb-page qb-section">
       <div className="container">
-
-        <div className="qb-card">
-
-          <h1>Customer Dashboard</h1>
-
-          <p className="qb-text-muted">
-            Welcome to QuickBite.
+        <div className="qb-card mb-4">
+          <p className="qb-text-primary fw-bold mb-1">CUSTOMER DASHBOARD</p>
+          <h1 className="display-6 fw-bold mb-2">
+            Welcome back, {user?.fullName || 'QuickBite Customer'}
+          </h1>
+          <p className="qb-text-muted mb-4">
+            Browse local partner restaurants, discover meals by budget and PIN code, and manage
+            your shopping cart with live Cart Guardian protection.
           </p>
 
-          <p>
-            Restaurants, food items, shopping cart and
-            order management will be implemented in
-            upcoming phases.
-          </p>
+          <div className="d-flex flex-wrap gap-3">
+            <Link to="/restaurants" className="qb-btn qb-btn-primary text-decoration-none">
+              Browse Restaurants
+            </Link>
+            <Link to="/meals" className="qb-btn qb-btn-outline text-decoration-none">
+              Smart Meal Finder
+            </Link>
+            <Link to="/cart" className="qb-btn qb-btn-outline text-decoration-none">
+              Shopping Cart {cartCount > 0 ? `(${cartCount})` : ''}
+            </Link>
+          </div>
+        </div>
 
-          <Link to="/" className="qb-btn qb-btn-outline">
-            Back to Home
-          </Link>
+        <div className="row g-4">
+          <div className="col-12 col-md-6">
+            <div className="qb-card h-100">
+              <h2 className="h5 mb-2">Active Shopping Cart</h2>
+              {cart?.empty || cartCount === 0 ? (
+                <p className="qb-text-muted mb-0">
+                  Your cart is currently empty. Add items from any open restaurant menu to get
+                  started.
+                </p>
+              ) : (
+                <p className="mb-0">
+                  Ordering <strong>{cartCount}</strong> item(s) from{' '}
+                  <strong>{cart.restaurantName}</strong> · Current Total:{' '}
+                  <strong className="qb-text-primary">
+                    ₹{Number(cart.totalAmount || 0).toFixed(2)}
+                  </strong>
+                </p>
+              )}
+            </div>
+          </div>
 
+          <div className="col-12 col-md-6">
+            <div className="qb-card h-100">
+              <h2 className="h5 mb-2">Upcoming Phases</h2>
+              <p className="qb-text-muted mb-0">
+                Profile &amp; Delivery Address editing (Phase 9) and Cash-on-Delivery Checkout
+                &amp; Order History (Phases 10–11) are scheduled next on the roadmap.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </main>

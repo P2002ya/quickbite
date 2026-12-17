@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 
+import { Link } from 'react-router-dom'
+
 import AlertMessage from '../../components/common/AlertMessage'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 import FoodItemCard from '../../components/food/FoodItemCard'
 
 import { getActiveCategories } from '../../api/categoryApi'
 import { searchFoodItems } from '../../api/foodItemApi'
+import useCart from '../../hooks/useCart'
 
 const initialFilters = {
   query: '',
@@ -23,6 +26,7 @@ const budgetPresets = [
 ]
 
 function SmartMealFinderPage() {
+  const { error: cartError, notice: cartNotice, clearFeedback, cartCount } = useCart()
   const [categories, setCategories] = useState([])
   const [items, setItems] = useState([])
   const [filters, setFilters] = useState(initialFilters)
@@ -260,11 +264,20 @@ function SmartMealFinderPage() {
         </form>
 
         <AlertMessage type="error" message={error} onClose={() => setError('')} />
+        <AlertMessage type="error" message={cartError} onClose={clearFeedback} />
+        <AlertMessage type="success" message={cartNotice} onClose={clearFeedback} />
 
         {!loading && !error && (
-          <p className="qb-text-muted mb-3" aria-live="polite">
-            {items.length} meal(s) found
-          </p>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <p className="qb-text-muted mb-0" aria-live="polite">
+              {items.length} meal(s) found
+            </p>
+            {cartCount > 0 && (
+              <Link to="/cart" className="qb-btn qb-btn-outline btn-sm text-decoration-none">
+                View Cart ({cartCount})
+              </Link>
+            )}
+          </div>
         )}
 
         {loading && <LoadingSpinner message="Finding delicious meals..." />}

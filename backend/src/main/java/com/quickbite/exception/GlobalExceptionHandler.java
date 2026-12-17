@@ -1,6 +1,9 @@
 package com.quickbite.exception;
 
+import com.quickbite.dto.cart.CartConflictResponse;
 import com.quickbite.response.ApiResponse;
+
+import jakarta.persistence.OptimisticLockException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -102,6 +106,40 @@ public ResponseEntity<ApiResponse<Void>> handleAuthenticationException(
                 ApiResponse.error(
                     "Invalid email or password",
                     HttpStatus.UNAUTHORIZED.value(),
+                    null
+                )
+            );
+}
+
+@ExceptionHandler(CartRestaurantConflictException.class)
+public ResponseEntity<ApiResponse<CartConflictResponse>> handleCartRestaurantConflict(
+        CartRestaurantConflictException ex) {
+
+    return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(
+                ApiResponse.error(
+                    ex.getMessage(),
+                    HttpStatus.CONFLICT.value(),
+                    ex.getDetails()
+                )
+            );
+}
+
+@ExceptionHandler({
+    ObjectOptimisticLockingFailureException.class,
+    OptimisticLockException.class
+})
+public ResponseEntity<ApiResponse<Void>> handleOptimisticLockConflict(Exception ex) {
+
+    logger.warn("Concurrent cart or order modification detected: {}", ex.getMessage());
+
+    return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(
+                ApiResponse.error(
+                    "Your cart was modified concurrently. Please refresh and try again.",
+                    HttpStatus.CONFLICT.value(),
                     null
                 )
             );

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import useAuth from '../../hooks/useAuth'
+import useCart from '../../hooks/useCart'
 import { clearCsrfToken } from '../../api/csrfService'
 import Button from '../common/Button'
 import AlertMessage from '../common/AlertMessage'
@@ -20,6 +21,8 @@ function Navbar() {
     isAdmin,
     logout,
   } = useAuth()
+
+  const { cartCount } = useCart()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -230,6 +233,21 @@ async function handleLogout() {
                         onClick={closeMenu}
                       >
                         Smart Meal Finder
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/cart"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Cart
+                        {cartCount > 0 && (
+                          <span className="badge rounded-pill text-bg-warning ms-1">
+                            {cartCount}
+                          </span>
+                        )}
                       </NavLink>
                     </li>
 
