@@ -34,7 +34,7 @@ class QuickbiteApplicationTests {
     }
 
     @Test
-    void verifyTenTablesAndEntityMetamodel() {
+    void verifyFourteenTablesAndEntityMetamodel() {
         Set<String> expectedTables = Set.of(
             "users",
             "restaurants",
@@ -45,7 +45,11 @@ class QuickbiteApplicationTests {
             "orders",
             "order_items",
             "restaurant_service_areas",
-            "order_status_history"
+            "order_status_history",
+            "favorites",
+            "reviews",
+            "coupons",
+            "coupon_redemptions"
         );
 
         @SuppressWarnings("unchecked")
@@ -58,7 +62,7 @@ class QuickbiteApplicationTests {
             .collect(Collectors.toSet());
 
         assertThat(actualTableSet).containsExactlyInAnyOrderElementsOf(expectedTables);
-        assertThat(entityManager.getMetamodel().getEntities()).hasSize(10);
+        assertThat(entityManager.getMetamodel().getEntities()).hasSize(14);
     }
 
     @Test
@@ -81,6 +85,11 @@ class QuickbiteApplicationTests {
             "uk_cart_items_cart_food",
             "uk_orders_user_checkout_req",
             "uk_restaurant_service_area",
+            "uk_favorites_user_restaurant",
+            "uk_reviews_order_id",
+            "uk_coupons_code",
+            "uk_coupon_redemptions_order_id",
+            "uk_coupon_redemptions_coupon_user",
             "fk_restaurants_owner",
             "fk_restaurants_reviewed_by",
             "fk_food_items_restaurant",
@@ -95,7 +104,15 @@ class QuickbiteApplicationTests {
             "fk_order_items_food_item",
             "fk_service_areas_restaurant",
             "fk_order_status_history_order",
-            "fk_order_status_history_user"
+            "fk_order_status_history_user",
+            "fk_favorites_user",
+            "fk_favorites_restaurant",
+            "fk_reviews_user",
+            "fk_reviews_restaurant",
+            "fk_reviews_order",
+            "fk_coupon_redemptions_coupon",
+            "fk_coupon_redemptions_user",
+            "fk_coupon_redemptions_order"
         );
     }
 }

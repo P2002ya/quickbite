@@ -123,6 +123,8 @@ CREATE TABLE IF NOT EXISTS orders (
     status VARCHAR(30) NOT NULL,
     subtotal_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     delivery_fee_snapshot DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    coupon_code_snapshot VARCHAR(40) NULL,
+    discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     total_amount DECIMAL(10,2) NOT NULL,
     delivery_name VARCHAR(100) NOT NULL,
     delivery_phone VARCHAR(20) NOT NULL,
@@ -130,6 +132,8 @@ CREATE TABLE IF NOT EXISTS orders (
     delivery_pin_code VARCHAR(10) NOT NULL,
     delivery_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
     delivery_confirmed_at DATETIME(6) NULL,
+    payment_method VARCHAR(30) NOT NULL DEFAULT 'COD',
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     version BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -137,6 +141,7 @@ CREATE TABLE IF NOT EXISTS orders (
     CONSTRAINT uk_orders_user_checkout_req UNIQUE (user_id, checkout_request_id),
     CONSTRAINT chk_orders_subtotal_amount CHECK (subtotal_amount >= 0.00),
     CONSTRAINT chk_orders_delivery_fee_snapshot CHECK (delivery_fee_snapshot >= 0.00),
+    CONSTRAINT chk_orders_discount_amount CHECK (discount_amount >= 0.00),
     CONSTRAINT chk_orders_total_amount CHECK (total_amount >= 0.00),
     CONSTRAINT chk_orders_delivery_pin_code CHECK (delivery_pin_code REGEXP '^[1-9][0-9]{5}$'),
     CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
@@ -193,4 +198,78 @@ CREATE TABLE IF NOT EXISTS order_status_history (
     CONSTRAINT fk_order_status_history_user FOREIGN KEY (changed_by_user_id) REFERENCES users (id) ON DELETE SET NULL,
     INDEX idx_order_status_history_order_id (order_id),
     INDEX idx_order_status_history_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS favorites (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    restaurant_id BIGINT NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_favorites PRIMARY KEY (id),
+    CONSTRAINT uk_favorites_user_restaurant UNIQUE (user_id, restaurant_id),
+    CONSTRAINT fk_favorites_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_favorites_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE,
+    INDEX idx_favorites_restaurant_id (restaurant_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    restaurant_id BIGINT NOT NULL,
+    order_id BIGINT NOT NULL,
+    rating INT NOT NULL,
+    comment VARCHAR(1000) NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_reviews PRIMARY KEY (id),
+    CONSTRAINT uk_reviews_order_id UNIQUE (order_id),
+    CONSTRAINT chk_reviews_rating CHECK (rating >= 1 AND rating <= 5),
+    CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_reviews_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_reviews_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
+    INDEX idx_reviews_restaurant_id (restaurant_id),
+    INDEX idx_reviews_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coupons (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    code VARCHAR(40) NOT NULL,
+    description VARCHAR(255) NULL,
+    discount_type VARCHAR(20) NOT NULL,
+    discount_value DECIMAL(10,2) NOT NULL,
+    min_order_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    max_discount_amount DECIMAL(10,2) NULL,
+    valid_from DATETIME(6) NOT NULL,
+    valid_until DATETIME(6) NOT NULL,
+    usage_limit INT NULL,
+    times_used INT NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_coupons PRIMARY KEY (id),
+    CONSTRAINT uk_coupons_code UNIQUE (code),
+    CONSTRAINT chk_coupons_discount_value CHECK (discount_value > 0.00),
+    CONSTRAINT chk_coupons_min_order CHECK (min_order_amount >= 0.00),
+    CONSTRAINT chk_coupons_max_discount CHECK (max_discount_amount IS NULL OR max_discount_amount >= 0.00),
+    CONSTRAINT chk_coupons_usage_limit CHECK (usage_limit IS NULL OR usage_limit >= 1),
+    CONSTRAINT chk_coupons_times_used CHECK (times_used >= 0),
+    INDEX idx_coupons_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    coupon_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    order_id BIGINT NOT NULL,
+    discount_applied DECIMAL(10,2) NOT NULL,
+    redeemed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_coupon_redemptions PRIMARY KEY (id),
+    CONSTRAINT uk_coupon_redemptions_order_id UNIQUE (order_id),
+    CONSTRAINT uk_coupon_redemptions_coupon_user UNIQUE (coupon_id, user_id),
+    CONSTRAINT chk_coupon_redemptions_discount CHECK (discount_applied >= 0.00),
+    CONSTRAINT fk_coupon_redemptions_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_coupon_redemptions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_coupon_redemptions_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
+    INDEX idx_coupon_redemptions_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

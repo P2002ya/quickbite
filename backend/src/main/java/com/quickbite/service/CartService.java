@@ -4,7 +4,9 @@ import com.quickbite.dto.cart.AddToCartRequest;
 import com.quickbite.dto.cart.CartConflictResponse;
 import com.quickbite.dto.cart.CartItemResponse;
 import com.quickbite.dto.cart.CartResponse;
+import com.quickbite.dto.cart.CartSuggestionResponse;
 import com.quickbite.dto.cart.CartValidateRequest;
+import com.quickbite.dto.cart.ReplaceCartItemRequest;
 import com.quickbite.dto.cart.UpdateCartItemRequest;
 import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.entity.Cart;
@@ -232,6 +234,150 @@ public class CartService {
         cartRepository.saveAndFlush(cart);
 
         return emptyCartResponse(cart.getId());
+    }
+
+    // --------------------------------------------------
+    // INTELLIGENT CART GUARDIAN: REPLACEMENT SUGGESTIONS
+    // --------------------------------------------------
+
+    public List<CartSuggestionResponse> getReplacementSuggestions(String customerEmail) {
+        User customer = findActiveCustomer(customerEmail);
+        Cart cart = cartRepository.findDetailedByUserId(customer.getId()).orElse(null);
+
+        if (cart == null || cart.getItems() == null || cart.getItems().isEmpty()
+                || cart.getRestaurant() == null) {
+            return Collections.emptyList();
+        }
+
+        Restaurant restaurant = cart.getRestaurant();
+        if (!Boolean.TRUE.equals(restaurant.getActive())
+                || restaurant.getApprovalStatus() != ApprovalStatus.APPROVED
+                || !Boolean.TRUE.equals(restaurant.getOpen())) {
+            return Collections.emptyList();
+        }
+
+        List<FoodItem> availableSameRestaurant = foodItemRepository
+                .findByRestaurant_IdAndAvailableTrue(restaurant.getId())
+                .stream()
+                .filter(f -> Boolean.TRUE.equals(f.getCategory().getActive()))
+                .toList();
+
+        List<CartSuggestionResponse> results = new ArrayList<>();
+
+        for (CartItem ci : cart.getItems()) {
+            FoodItem unavailable = ci.getFoodItem();
+            boolean isValid = Boolean.TRUE.equals(unavailable.getAvailable())
+                    && Boolean.TRUE.equals(unavailable.getCategory().getActive());
+            if (isValid) {
+                continue;
+            }
+
+            BigDecimal originalPrice = unavailable.getPrice().setScale(2, RoundingMode.HALF_UP);
+            boolean preferVeg = Boolean.TRUE.equals(unavailable.getVegetarian());
+            Long originalCatId = unavailable.getCategory().getId();
+
+            List<CartSuggestionResponse.CartReplacementOption> options = availableSameRestaurant.stream()
+                    .filter(candidate -> !candidate.getId().equals(unavailable.getId()))
+                    .filter(candidate -> !preferVeg || Boolean.TRUE.equals(candidate.getVegetarian()))
+                    .sorted(Comparator
+                            .comparing((FoodItem f) -> !f.getCategory().getId().equals(originalCatId))
+                            .thenComparing(f -> f.getPrice().subtract(originalPrice).abs())
+                            .thenComparing(FoodItem::getName))
+                    .limit(3)
+                    .map(candidate -> {
+                        BigDecimal unitPrice = candidate.getPrice().setScale(2, RoundingMode.HALF_UP);
+                        BigDecimal diff = unitPrice.subtract(originalPrice).setScale(2, RoundingMode.HALF_UP);
+                        StringBuilder reason = new StringBuilder();
+                        reason.append(candidate.getCategory().getId().equals(originalCatId)
+                                ? "Same category"
+                                : candidate.getCategory().getName());
+                        if (preferVeg) {
+                            reason.append(" · Veg");
+                        }
+                        if (diff.compareTo(BigDecimal.ZERO) == 0) {
+                            reason.append(" · Same price");
+                        } else if (diff.compareTo(BigDecimal.ZERO) < 0) {
+                            reason.append(" · Saves ₹").append(diff.abs().toPlainString());
+                        } else {
+                            reason.append(" · +₹").append(diff.toPlainString());
+                        }
+
+                        return new CartSuggestionResponse.CartReplacementOption(
+                                candidate.getId(),
+                                candidate.getName(),
+                                candidate.getCategory().getName(),
+                                unitPrice,
+                                diff,
+                                candidate.getVegetarian(),
+                                candidate.getImageUrl(),
+                                reason.toString()
+                        );
+                    })
+                    .toList();
+
+            results.add(new CartSuggestionResponse(
+                    ci.getId(),
+                    unavailable.getId(),
+                    unavailable.getName(),
+                    originalPrice,
+                    options
+            ));
+        }
+
+        return results;
+    }
+
+    @Transactional
+    public CartResponse replaceUnavailableItem(
+            String customerEmail,
+            Long cartItemId,
+            ReplaceCartItemRequest request) {
+
+        if (cartItemId == null || cartItemId <= 0) {
+            throw new BadRequestException("Cart item ID must be a positive number");
+        }
+        if (request == null) {
+            throw new BadRequestException("Replacement food item details are required");
+        }
+
+        User customer = findActiveCustomer(customerEmail);
+        CartItem oldItem = findOwnedCartItem(cartItemId, customer);
+        Cart cart = oldItem.getCart();
+
+        FoodItem replacement = findFoodItemWithDetails(request.replacementFoodItemId());
+        validateFoodItemOrderable(replacement);
+
+        if (cart.getRestaurant() == null
+                || !replacement.getRestaurant().getId().equals(cart.getRestaurant().getId())) {
+            throw new BadRequestException(
+                    "Replacement dish must belong to " +
+                            (cart.getRestaurant() != null ? cart.getRestaurant().getName() : "the current restaurant"));
+        }
+
+        int targetQuantity = Math.min(MAX_ITEM_QUANTITY, Math.max(1, oldItem.getQuantity()));
+        cart.getItems().remove(oldItem);
+        cartRepository.saveAndFlush(cart);
+
+        CartItem existingReplacement = cart.getItems().stream()
+                .filter(ci -> ci.getFoodItem().getId().equals(replacement.getId()))
+                .findFirst()
+                .orElse(null);
+
+        if (existingReplacement != null) {
+            int merged = existingReplacement.getQuantity() + targetQuantity;
+            if (merged > MAX_ITEM_QUANTITY) {
+                throw new BadRequestException(
+                        "Maximum " + MAX_ITEM_QUANTITY + " units allowed per dish in a single cart");
+            }
+            existingReplacement.setQuantity(merged);
+        } else {
+            cart.getItems().add(new CartItem(cart, replacement, targetQuantity));
+        }
+
+        cartRepository.saveAndFlush(cart);
+
+        Cart reloaded = cartRepository.findDetailedByUserId(customer.getId()).orElse(cart);
+        return buildCartResponse(reloaded, Collections.emptyMap());
     }
 
     // --------------------------------------------------

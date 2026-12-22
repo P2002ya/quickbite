@@ -169,6 +169,11 @@ public class SecurityConfig {
                 ).authenticated()
 
                 .requestMatchers(
+                    HttpMethod.PATCH,
+                    "/api/auth/password"
+                ).authenticated()
+
+                .requestMatchers(
                     HttpMethod.GET,
                     "/api/restaurants/**",
                     "/api/categories/**",

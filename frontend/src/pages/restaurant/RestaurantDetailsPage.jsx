@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import AlertMessage from '../../components/common/AlertMessage'
 import FoodItemCard from '../../components/food/FoodItemCard'
+import { getRestaurantImage } from '../../components/restaurant/RestaurantCard'
 import useCart from '../../hooks/useCart'
 
 import {
@@ -10,22 +10,24 @@ import {
   getRestaurantById,
   getRestaurantServiceAreas,
 } from '../../api/restaurantApi'
-import { getActiveCategories } from '../../api/categoryApi'
 import { getRestaurantMenu } from '../../api/foodItemApi'
 
 import foodSpread from '../../assets/restaurants/food-spread.jpg'
-import fineDining from '../../assets/restaurants/fine-dining.jpg'
-import restaurantTable from '../../assets/restaurants/restaurant-table.jpg'
 
-const restaurantPhotos = [
-  foodSpread,
-  fineDining,
-  restaurantTable,
-]
+function isValidDisplayPhone(value) {
+  const digits = String(value || '').replace(/\D/g, '')
+  if (!/^[6-9][0-9]{9}$/.test(digits)) {
+    return false
+  }
+  if (/^(\d)\1+$/.test(digits)) {
+    return false
+  }
+  return !['9876543210', '0123456789', '1234567890'].includes(digits)
+}
 
 function RestaurantDetailsPage() {
   const { id } = useParams()
-  const { error: cartError, notice: cartNotice, clearFeedback, cartCount } = useCart()
+  const { cartCount } = useCart()
 
   const [restaurant, setRestaurant] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -34,7 +36,7 @@ function RestaurantDetailsPage() {
   const [retryCount, setRetryCount] = useState(0)
 
   // Menu & filters
-  const [categories, setCategories] = useState([])
+  const [menuCategories, setMenuCategories] = useState([])
   const [menuItems, setMenuItems] = useState([])
   const [menuLoading, setMenuLoading] = useState(true)
   const [menuFilters, setMenuFilters] = useState({
@@ -72,9 +74,8 @@ function RestaurantDetailsPage() {
       }
 
       try {
-        const [restRes, catRes, areaRes] = await Promise.all([
+        const [restRes, areaRes] = await Promise.all([
           getRestaurantById(restaurantId),
-          getActiveCategories().catch(() => null),
           getRestaurantServiceAreas(restaurantId).catch(() => null),
         ])
 
@@ -84,9 +85,7 @@ function RestaurantDetailsPage() {
 
         if (active) {
           setRestaurant(restRes.data)
-          if (catRes?.success && Array.isArray(catRes.data)) {
-            setCategories(catRes.data)
-          }
+          setMenuCategories([])
           if (areaRes?.success && Array.isArray(areaRes.data)) {
             setServiceAreas(areaRes.data)
           }
@@ -127,6 +126,20 @@ function RestaurantDetailsPage() {
         const res = await getRestaurantMenu(restaurantId, menuFilters)
         if (active && res?.success && Array.isArray(res.data)) {
           setMenuItems(res.data)
+          const hasAnyFilter =
+            Boolean(menuFilters.search?.trim()) ||
+            Boolean(menuFilters.categoryId) ||
+            menuFilters.vegetarian !== '' ||
+            Boolean(menuFilters.maxPrice)
+          if (!hasAnyFilter) {
+            const catMap = new Map()
+            res.data.forEach((dish) => {
+              if (dish?.categoryId && dish?.categoryName && !catMap.has(dish.categoryId)) {
+                catMap.set(dish.categoryId, { id: dish.categoryId, name: dish.categoryName })
+              }
+            })
+            setMenuCategories(Array.from(catMap.values()))
+          }
         }
       } catch {
         if (active) {
@@ -237,12 +250,9 @@ function RestaurantDetailsPage() {
     rating,
   } = restaurant
 
-  const imageIndex =
-    Math.abs(Number(restaurant.id)) % restaurantPhotos.length
-
   const imageSrc = imageFailed
     ? foodSpread
-    : restaurantPhotos[imageIndex]
+    : getRestaurantImage(restaurant)
 
   const numericRating = Number(rating)
   const hasRating =
@@ -252,6 +262,8 @@ function RestaurantDetailsPage() {
     numericRating > 0
 
   const isOpen = open === true
+  const hasValidPhone = isValidDisplayPhone(phone)
+  const infoColClass = hasValidPhone ? 'col-12 col-md-4' : 'col-12 col-md-6'
 
   return (
     <main className="qb-page qb-section">
@@ -329,7 +341,7 @@ function RestaurantDetailsPage() {
 
             <section className="mb-4">
               <div className="row g-3">
-                <div className="col-12 col-md-4">
+                <div className={infoColClass}>
                   <div className="bg-light border rounded-3 p-3 h-100">
                     <p className="fw-semibold mb-1">Address</p>
                     <p className="qb-text-muted small mb-0">
@@ -339,16 +351,16 @@ function RestaurantDetailsPage() {
                   </div>
                 </div>
 
-                <div className="col-12 col-md-4">
-                  <div className="bg-light border rounded-3 p-3 h-100">
-                    <p className="fw-semibold mb-1">Contact Number</p>
-                    <p className="qb-text-muted small mb-0">
-                      {phone || 'Not available'}
-                    </p>
+                {hasValidPhone && (
+                  <div className={infoColClass}>
+                    <div className="bg-light border rounded-3 p-3 h-100">
+                      <p className="fw-semibold mb-1">Contact Number</p>
+                      <p className="qb-text-muted small mb-0">{phone}</p>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="col-12 col-md-4">
+                <div className={infoColClass}>
                   <div className="bg-light border rounded-3 p-3 h-100">
                     <p className="fw-semibold mb-2">Check Delivery PIN Code</p>
                     <form onSubmit={handlePinCheck} className="d-flex gap-2">
@@ -406,9 +418,6 @@ function RestaurantDetailsPage() {
 
             {/* Public Menu Section */}
             <section className="border-top pt-4">
-              <AlertMessage type="error" message={cartError} onClose={clearFeedback} />
-              <AlertMessage type="success" message={cartNotice} onClose={clearFeedback} />
-
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                 <div>
                   <h2 className="h4 mb-1">Food Menu</h2>
@@ -448,7 +457,7 @@ function RestaurantDetailsPage() {
                     }
                   >
                     <option value="">All Categories</option>
-                    {categories.map((cat) => (
+                    {menuCategories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
                       </option>

@@ -436,4 +436,104 @@ class Phase8CartIntegrationTests {
                 .andExpect(jsonPath("$.data.items[0].valid").value(false))
                 .andExpect(jsonPath("$.data.warnings", hasItem(containsString("inactive category"))));
     }
+
+    @Test
+    void guardianSuggestsAndSwapsSameRestaurantReplacementWithConfirmedAction() throws Exception {
+        User admin = createAdmin();
+        UserResponse customer = createCustomer("Rec");
+        UserResponse owner = createOwner("Rec");
+        UserResponse otherOwner = createOwner("Other");
+
+        createApprovedRestaurant(owner, admin, "Recovery Kitchen", new BigDecimal("20.00"));
+        createApprovedRestaurant(otherOwner, admin, "Other Kitchen", new BigDecimal("20.00"));
+
+        CategoryResponse category = categoryService.createCategory(
+                new CategoryRequest("P8-Recovery-" + UUID.randomUUID(), "Recovery Dishes"));
+
+        FoodItemResponse paneerRoll = foodItemService.createOwnerFoodItem(
+                owner.email(),
+                new FoodItemRequest(
+                        category.id(), "Paneer Tikka Roll", "Veg roll", new BigDecimal("140.00"),
+                        true, true, null));
+
+        FoodItemResponse vegWrap = foodItemService.createOwnerFoodItem(
+                owner.email(),
+                new FoodItemRequest(
+                        category.id(), "Masala Veg Wrap", "Fresh veg wrap", new BigDecimal("130.00"),
+                        true, true, null));
+
+        FoodItemResponse nonVegRoll = foodItemService.createOwnerFoodItem(
+                owner.email(),
+                new FoodItemRequest(
+                        category.id(), "Chicken Roll", "Non-veg roll", new BigDecimal("150.00"),
+                        false, true, null));
+
+        FoodItemResponse foreignItem = foodItemService.createOwnerFoodItem(
+                otherOwner.email(),
+                new FoodItemRequest(
+                        category.id(), "Foreign Veg Roll", "Other kitchen", new BigDecimal("120.00"),
+                        true, true, null));
+
+        // Add paneerRoll x2
+        mockMvc.perform(post("/api/cart/items")
+                        .with(user(customer.email()).roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "foodItemId": %d,
+                                    "quantity": 2
+                                }
+                                """.formatted(paneerRoll.id())))
+                .andExpect(status().isOk());
+
+        // Make paneerRoll unavailable -> Cart Guardian suggests vegWrap (excludes nonVegRoll & foreignItem)
+        foodItemService.updateOwnerFoodItemAvailability(
+                owner.email(), paneerRoll.id(), new FoodItemAvailabilityRequest(false));
+
+        String cartJson = mockMvc.perform(get("/api/cart")
+                        .with(user(customer.email()).roles("CUSTOMER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.checkoutReady").value(false))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        long cartItemId = Long.parseLong(
+                cartJson.replaceAll(".*\"items\":\\[\\{\"id\":(\\d+).*", "$1"));
+
+        mockMvc.perform(get("/api/cart/suggestions")
+                        .with(user(customer.email()).roles("CUSTOMER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$..suggestions[*].foodItemId", hasItem(vegWrap.id().intValue())));
+
+        // Reject replacing with a different restaurant's dish
+        mockMvc.perform(post("/api/cart/items/{id}/replace", cartItemId)
+                        .with(user(customer.email()).roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "replacementFoodItemId": %d
+                                }
+                                """.formatted(foreignItem.id())))
+                .andExpect(status().isBadRequest());
+
+        // Confirm swap to same-restaurant vegWrap -> preserves quantity 2 and sets checkoutReady=true
+        mockMvc.perform(post("/api/cart/items/{id}/replace", cartItemId)
+                        .with(user(customer.email()).roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "replacementFoodItemId": %d
+                                }
+                                """.formatted(vegWrap.id())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.checkoutReady").value(true))
+                .andExpect(jsonPath("$.data.items[0].foodItemId").value(vegWrap.id()))
+                .andExpect(jsonPath("$.data.items[0].quantity").value(2))
+                .andExpect(jsonPath("$.data.subtotal").value(260.00))
+                .andExpect(jsonPath("$.data.totalAmount").value(280.00));
+    }
 }

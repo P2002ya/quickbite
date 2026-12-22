@@ -3,6 +3,7 @@ package com.quickbite.service;
 import com.quickbite.dto.auth.LoginRequest;
 import com.quickbite.dto.auth.OwnerRegisterRequest;
 import com.quickbite.dto.auth.RegisterRequest;
+import com.quickbite.dto.user.ChangePasswordRequest;
 import com.quickbite.dto.user.UserResponse;
 import com.quickbite.entity.Role;
 import com.quickbite.entity.User;
@@ -124,6 +125,35 @@ public class AuthService {
                 );
 
         return authenticationManager.authenticate(authenticationToken);
+    }
+
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest request) {
+        if (request == null) {
+            throw new BadRequestException("Password change request is required");
+        }
+        User user = userRepository
+                .findByEmail(normalizeEmail(email))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new AccessDeniedException("User account is suspended");
+        }
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+
+        validatePasswordLength(request.newPassword());
+        if (request.newPassword().length() < 8) {
+            throw new BadRequestException("New password must be at least 8 characters");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from your current password");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.saveAndFlush(user);
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 
 import RestaurantCard from '../../components/restaurant/RestaurantCard'
+import SkeletonCard from '../../components/common/SkeletonCard'
 
 import {
   getOpenRestaurants,
@@ -259,20 +260,7 @@ function RestaurantListPage() {
 
         {/* Loading state */}
         {loading && (
-          <div
-            className="text-center py-5"
-            role="status"
-            aria-live="polite"
-          >
-            <div
-              className="spinner-border qb-text-primary"
-              aria-hidden="true"
-            />
-
-            <p className="mt-3 qb-text-muted">
-              Loading restaurants...
-            </p>
-          </div>
+          <SkeletonCard count={6} />
         )}
 
         {/* Error state */}

@@ -1,58 +1,45 @@
 import { Link } from 'react-router-dom'
+import { ArrowRight, MapPin, Star } from 'lucide-react'
 
 import foodSpread from '../../assets/restaurants/food-spread.jpg'
-import fineDining from '../../assets/restaurants/fine-dining.jpg'
-import restaurantTable from '../../assets/restaurants/restaurant-table.jpg'
-import biryaniPhoto from '../../assets/restaurants/biryani.jpg'
-import pizzaPhoto from '../../assets/restaurants/pizza.jpg'
 
-// Locally stored illustrative restaurant photos.
-// These do not require an internet connection at runtime.
-const fallbackPhotos = [
-  foodSpread,
-  fineDining,
-  restaurantTable,
+const restaurantFallbackPhotos = [
+  '/images/food/veg-thali.jpg',
+  '/images/food/paneer-butter-masala.jpg',
+  '/images/food/chicken-biryani.jpg',
 ]
 
 function normalizeText(value) {
   return String(value || '').trim().toLowerCase()
 }
 
-function getRestaurantImage(restaurant) {
+export function getRestaurantImage(restaurant) {
   const name = normalizeText(restaurant?.name)
   const description = normalizeText(restaurant?.description)
   const cuisine = normalizeText(restaurant?.cuisineType)
+  const combined = `${name} ${description} ${cuisine}`
 
-  const combinedText = `${name} ${description} ${cuisine}`
-
-  if (
-    combinedText.includes('biryani') ||
-    combinedText.includes('biryani house')
-  ) {
-    return biryaniPhoto
+  if (combined.includes('deccan darbar')) {
+    return '/images/food/veg-thali.jpg'
   }
-
-  if (
-    combinedText.includes('pizza') ||
-    combinedText.includes('pizzeria') ||
-    cuisine.includes('italian')
-  ) {
-    return pizzaPhoto
+  if (combined.includes('nashta') || combined.includes('breakfast') || combined.includes('poha')) {
+    return '/images/food/kanda-poha.jpg'
   }
-
-  if (combinedText.includes('coastal')) {
-    return restaurantTable
+  if (combined.includes('biryani')) {
+    return '/images/food/chicken-biryani.jpg'
   }
-
-  if (combinedText.includes('spice') || cuisine.includes('indian')) {
-    return foodSpread
+  if (combined.includes('pizza') || combined.includes('pizzeria') || cuisine.includes('italian')) {
+    return '/images/food/margherita-pizza.jpg'
+  }
+  if (combined.includes('coastal') || cuisine.includes('south indian')) {
+    return '/images/food/masala-dosa.jpg'
+  }
+  if (combined.includes('spice') || cuisine.includes('indian')) {
+    return '/images/food/paneer-butter-masala.jpg'
   }
 
   const restaurantId = Number(restaurant?.id) || 0
-  const photoIndex =
-    Math.abs(restaurantId) % fallbackPhotos.length
-
-  return fallbackPhotos[photoIndex]
+  return restaurantFallbackPhotos[Math.abs(restaurantId) % restaurantFallbackPhotos.length]
 }
 
 function RestaurantCard({ restaurant }) {
@@ -74,22 +61,17 @@ function RestaurantCard({ restaurant }) {
   } = restaurant
 
   const numericRating = Number(rating)
-
   const hasRating =
     rating !== null &&
     rating !== undefined &&
     Number.isFinite(numericRating) &&
     numericRating > 0
 
-  const ratingLabel = hasRating
-    ? numericRating.toFixed(1)
-    : 'New'
-
+  const ratingLabel = hasRating ? numericRating.toFixed(1) : 'New'
   const isOpen = open === true
 
   function handleImageError(event) {
     const image = event.currentTarget
-
     if (image.getAttribute('src') !== foodSpread) {
       image.src = foodSpread
     }
@@ -100,7 +82,7 @@ function RestaurantCard({ restaurant }) {
       <div className="qb-restaurant-card__media">
         <img
           src={imageSrc}
-          alt={`Illustrative dining photograph for ${name}`}
+          alt={`${name} signature cuisine`}
           className="qb-restaurant-card__image"
           loading="lazy"
           decoding="async"
@@ -142,20 +124,20 @@ function RestaurantCard({ restaurant }) {
                 : 'Not yet rated'
             }
           >
-            {hasRating && (
-              <span aria-hidden="true">★</span>
-            )}
+            {hasRating && <Star size={14} fill="currentColor" aria-hidden="true" />}
             <span>{ratingLabel}</span>
           </div>
         </div>
 
-        <p className="qb-restaurant-card__location">
-          <span aria-hidden="true">📍 </span>
-          {city || 'Location unavailable'}
-          {' · '}
-          {Number(restaurant.deliveryFee) > 0
-            ? `₹${Number(restaurant.deliveryFee).toFixed(2)} delivery`
-            : 'Free delivery'}
+        <p className="qb-restaurant-card__location d-flex align-items-center gap-1">
+          <MapPin size={14} className="qb-text-primary flex-shrink-0" aria-hidden="true" />
+          <span>
+            {city || 'Location unavailable'}
+            {' · '}
+            {Number(restaurant.deliveryFee) > 0
+              ? `₹${Number(restaurant.deliveryFee).toFixed(0)} delivery`
+              : 'Free delivery'}
+          </span>
         </p>
 
         <p className="qb-restaurant-card__description">
@@ -172,11 +154,11 @@ function RestaurantCard({ restaurant }) {
         <div className="qb-restaurant-card__footer">
           <Link
             to={`/restaurants/${id}`}
-            className="qb-restaurant-card__link"
-            aria-label={`View details for ${name}`}
+            className="qb-restaurant-card__link gap-2"
+            aria-label={`View menu for ${name}`}
           >
-            View Restaurant
-            <span aria-hidden="true"> →</span>
+            <span>View Menu</span>
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       </div>

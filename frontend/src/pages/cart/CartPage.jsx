@@ -16,20 +16,25 @@ function CartPage() {
     cart,
     loading,
     mutating,
-    error,
-    notice,
+    suggestions,
     validateCartWithGuardian,
     updateQuantity,
     removeItem,
+    replaceUnavailableItem,
     clearCustomerCart,
-    clearFeedback,
   } = useCart()
 
-  const [checkoutNote, setCheckoutNote] = useState('')
+  const [confirmingClear, setConfirmingClear] = useState(false)
 
   useEffect(() => {
     validateCartWithGuardian()
   }, [validateCartWithGuardian])
+
+  useEffect(() => {
+    if (cart?.empty) {
+      setConfirmingClear(false)
+    }
+  }, [cart?.empty])
 
   function handleImageError(event) {
     const img = event.currentTarget
@@ -39,11 +44,9 @@ function CartPage() {
     }
   }
 
-  function handleCheckoutAction() {
-    if (!cart?.checkoutReady) return
-    setCheckoutNote(
-      'Your cart is validated and ready. Delivery address verification (Phase 9) and Cash-on-Delivery checkout (Phase 10) will complete order placement.'
-    )
+  async function handleConfirmedClear() {
+    setConfirmingClear(false)
+    await clearCustomerCart()
   }
 
   const items = Array.isArray(cart?.items) ? cart.items : []
@@ -71,12 +74,12 @@ function CartPage() {
               Re-check Cart
             </Button>
 
-            {!cart?.empty && (
+            {!cart?.empty && !confirmingClear && (
               <Button
                 type="button"
                 variant="outline"
                 disabled={mutating}
-                onClick={clearCustomerCart}
+                onClick={() => setConfirmingClear(true)}
               >
                 Clear Cart
               </Button>
@@ -84,13 +87,34 @@ function CartPage() {
           </div>
         </div>
 
-        <AlertMessage type="error" message={error} onClose={clearFeedback} />
-        <AlertMessage type="success" message={notice} onClose={clearFeedback} />
-        <AlertMessage
-          type="info"
-          message={checkoutNote}
-          onClose={() => setCheckoutNote('')}
-        />
+        {confirmingClear && !cart?.empty && (
+          <div
+            className="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4"
+            role="alert"
+          >
+            <span className="small fw-semibold mb-0">
+              Remove all items from your cart for {cart?.restaurantName || 'this restaurant'}?
+            </span>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                disabled={mutating}
+                onClick={handleConfirmedClear}
+              >
+                Confirm Clear
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-dark"
+                disabled={mutating}
+                onClick={() => setConfirmingClear(false)}
+              >
+                Keep Items
+              </button>
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <LoadingSpinner message="Validating your cart items..." />
@@ -210,6 +234,48 @@ function CartPage() {
                               {item.warning}
                             </p>
                           )}
+
+                          {(() => {
+                            const match = (suggestions || []).find(
+                              (s) => s.cartItemId === item.id
+                            )
+                            if (!match || !Array.isArray(match.suggestions) || match.suggestions.length === 0) {
+                              return null
+                            }
+                            return (
+                              <div className="mt-2 p-2 rounded-3 bg-white border border-warning-subtle">
+                                <p className="small fw-bold qb-text-primary mb-2">
+                                  Cart Guardian Suggested Replacements:
+                                </p>
+                                <div className="d-flex flex-column gap-2">
+                                  {match.suggestions.map((opt) => (
+                                    <div
+                                      key={opt.foodItemId}
+                                      className="d-flex flex-wrap justify-content-between align-items-center gap-2 small border-top pt-2"
+                                    >
+                                      <div>
+                                        <span className="fw-semibold">{opt.name}</span>{' '}
+                                        <span className="qb-text-primary fw-bold">
+                                          {formatMoney(opt.unitPrice)}
+                                        </span>
+                                        <div className="qb-text-muted">{opt.reason}</div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        className="btn btn-sm btn-warning fw-semibold"
+                                        disabled={mutating}
+                                        onClick={() =>
+                                          replaceUnavailableItem(item.id, opt.foodItemId, opt.name)
+                                        }
+                                      >
+                                        Swap Dish
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )
+                          })()}
                         </div>
 
                         <div className="col-6 col-md-3">
@@ -290,11 +356,13 @@ function CartPage() {
                   type="button"
                   variant="primary"
                   className="w-100 mb-2"
-                  disabled={!cart.checkoutReady || mutating}
-                  onClick={handleCheckoutAction}
+                  disabled
                 >
-                  Proceed to Checkout
+                  Checkout Available Soon
                 </Button>
+                <p className="small qb-text-muted text-center mb-3">
+                  Your validated cart is saved. Delivery address selection and order placement will open shortly.
+                </p>
 
                 <Link
                   to={`/restaurants/${cart.restaurantId}`}

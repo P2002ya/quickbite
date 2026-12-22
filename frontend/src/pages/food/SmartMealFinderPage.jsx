@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import AlertMessage from '../../components/common/AlertMessage'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
@@ -26,11 +25,21 @@ const budgetPresets = [
 ]
 
 function SmartMealFinderPage() {
-  const { error: cartError, notice: cartNotice, clearFeedback, cartCount } = useCart()
+  const [searchParams] = useSearchParams()
+  const { cartCount } = useCart()
+
+  const seededInitial = {
+    query: searchParams.get('query') || '',
+    categoryId: searchParams.get('categoryId') || '',
+    vegetarian: searchParams.get('vegetarian') || '',
+    maxPrice: searchParams.get('maxPrice') || '',
+    pinCode: searchParams.get('pinCode') || '',
+  }
+
   const [categories, setCategories] = useState([])
   const [items, setItems] = useState([])
-  const [filters, setFilters] = useState(initialFilters)
-  const [appliedFilters, setAppliedFilters] = useState(initialFilters)
+  const [filters, setFilters] = useState(seededInitial)
+  const [appliedFilters, setAppliedFilters] = useState(seededInitial)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshCount, setRefreshCount] = useState(0)
@@ -264,8 +273,6 @@ function SmartMealFinderPage() {
         </form>
 
         <AlertMessage type="error" message={error} onClose={() => setError('')} />
-        <AlertMessage type="error" message={cartError} onClose={clearFeedback} />
-        <AlertMessage type="success" message={cartNotice} onClose={clearFeedback} />
 
         {!loading && !error && (
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

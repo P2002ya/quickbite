@@ -1,15 +1,15 @@
-# QuickBite — Database Design (Approved 10-Table Schema)
+# QuickBite — Database Design (Approved 14-Table Schema)
 
 <!-- QB-CURRENT-START -->
-**Current feature maturity (2026-12-17):** Upgraded in Foundation Correction (`FC-03`–`FC-05`) to **10 tables** and **10 JPA entities**, preserving all legacy data (`5` users, `4` restaurants). Three roles (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), owner onboarding/approval/suspension, and `ActiveUserSessionFilter` are implemented (`FC-06`–`FC-12`). Category/FoodItem, cart, and order workflows remain pending for Phases 7–11.
+**Current feature maturity (2026-12-18):** Upgraded via non-destructive [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql) to **14 tables** and **14 JPA entities** (preserving all existing users, restaurants, categories, and food items). Categories, menus, Smart Meal Finder, PIN serviceability, Shopping Cart, Intelligent Cart Guardian recovery, and Profile/Password services are implemented; full Profile UI, Checkout/Coupons, Order Lifecycle/Tracking, and Analytics belong to Phases 9–12.
 <!-- QB-CURRENT-END -->
 
 **Databases:** `quickbite_db` (local development) and `quickbite_test_db` (isolated tests) — MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`
-**Schema Management (Option B):** Non-destructive [schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installations and [V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql) for upgrading existing 8-table `quickbite_db` instances before Hibernate `spring.jpa.hibernate.ddl-auto=validate` (no Flyway, no `create`/`create-drop`).
+**Schema Management (Option B):** Non-destructive [schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installations and versioned scripts ([V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql), [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql)) for existing upgrades before Hibernate `spring.jpa.hibernate.ddl-auto=validate`.
 
 ---
 
-## 1. Approved Ten-Table Overview
+## 1. Approved Fourteen-Table Overview
 
 | # | Table Name | JPA Entity | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -23,6 +23,10 @@
 | 8 | `order_items` | `OrderItem` | Historical order line items with food name & unit price snapshots |
 | 9 | `restaurant_service_areas` | `RestaurantServiceArea` | Delivery PIN-code serviceability mapping per restaurant |
 | 10 | `order_status_history` | `OrderStatusHistory` | Immutable audit trail of order status transitions |
+| 11 | `favorites` | `Favorite` | Customer restaurant bookmarks (`UNIQUE(user_id, restaurant_id)`) |
+| 12 | `reviews` | `Review` | Verified delivered-order ratings (`1..5`) and comments (`UNIQUE(order_id)`) |
+| 13 | `coupons` | `Coupon` | Platform promotional discount rules (`PERCENTAGE`/`FIXED`, expiry, limits, `@Version`) |
+| 14 | `coupon_redemptions` | `CouponRedemption` | Transaction-safe coupon redemption tracking per order and customer |
 
 ---
 
@@ -234,8 +238,8 @@ erDiagram
   - `restaurant_id` `BIGINT NOT NULL` -> `restaurants(id)` (`fk_orders_restaurant`, `ON DELETE RESTRICT`)
   - `checkout_request_id` `VARCHAR(64) NOT NULL` — `UNIQUE uk_orders_user_checkout_req (user_id, checkout_request_id)`
 - **Columns:**
-  - `status` `VARCHAR(30) NOT NULL` (`OrderStatus` enum: `PLACED`, `CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`, `REJECTED`)
-  - `subtotal_amount`, `delivery_fee_snapshot`, `total_amount` (`DECIMAL(10,2) NOT NULL`, Java `BigDecimal`, `>= 0.00` checks)
+  - `status` `VARCHAR(30) NOT NULL` (`OrderStatus` enum: `PLACED`, `CONFIRMED`, `PREPARING`, `READY`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`, `REJECTED`)
+  - `subtotal_amount`, `delivery_fee_snapshot`, `discount_amount`, `total_amount` (`DECIMAL(10,2) NOT NULL`, Java `BigDecimal`, `>= 0.00` checks), plus `coupon_code_snapshot` (`VARCHAR(40) NULL`), `payment_method` (`COD`/`SIMULATED_UPI`), `payment_status` (`PENDING`/`SIMULATED_PAID`)
   - `delivery_name` (`VARCHAR(100) NOT NULL`), `delivery_phone` (`VARCHAR(20) NOT NULL`), `delivery_address` (`VARCHAR(500) NOT NULL`), `delivery_pin_code` (`VARCHAR(10) NOT NULL`, `chk_orders_delivery_pin_code`)
   - `delivery_confirmed` (`BOOLEAN NOT NULL DEFAULT FALSE`), `delivery_confirmed_at` (`DATETIME(6) NULL`), `version` (`BIGINT NOT NULL DEFAULT 0`)
   - `created_at`, `updated_at` `DATETIME(6) NOT NULL`
@@ -262,6 +266,15 @@ erDiagram
 - **Columns:** `from_status` (`VARCHAR(30) NULL`), `to_status` (`VARCHAR(30) NOT NULL`), `note` (`VARCHAR(500) NULL`), `created_at` (`DATETIME(6) NOT NULL`)
 - **Indexes:** `idx_order_status_history_order_id`, `idx_order_status_history_created_at`
 
+### 3.11 `favorites` (`Favorite`)
+- **Constraints:** `uk_favorites_user_restaurant UNIQUE (user_id, restaurant_id)`, `fk_favorites_user` (`ON DELETE CASCADE`), `fk_favorites_restaurant` (`ON DELETE CASCADE`)
+
+### 3.12 `reviews` (`Review`)
+- **Constraints:** `uk_reviews_order_id UNIQUE (order_id)`, `chk_reviews_rating CHECK (rating >= 1 AND rating <= 5)`, foreign keys to `users`, `restaurants`, and `orders` (`ON DELETE RESTRICT`)
+
+### 3.13 `coupons` & 3.14 `coupon_redemptions` (`Coupon`, `CouponRedemption`)
+- **Constraints:** `uk_coupons_code UNIQUE (code)`, positive discount & non-negative min-order/times-used checks, `@Version` optimistic lock on `Coupon`, plus `uk_coupon_redemptions_order_id UNIQUE (order_id)` and `uk_coupon_redemptions_coupon_user UNIQUE (coupon_id, user_id)` for atomic single-redemption safety.
+
 ---
 
 ## 4. JPA Mapping & Relationship Decisions
@@ -284,7 +297,7 @@ erDiagram
 2. Configure local MySQL credentials in Git-ignored `backend/src/main/resources/application-local.properties` (or set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
 3. Start or test the backend (`.\mvnw.cmd test` or `.\mvnw.cmd spring-boot:run`):
    - `spring.sql.init.mode=${SQL_INIT_MODE:always}` runs `classpath:db/schema.sql` (`CREATE TABLE IF NOT EXISTS ...`) **before** Hibernate starts.
-   - `spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:validate}` validates all 8 entity mappings against `quickbite_db`.
+   - `spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:validate}` validates all 14 entity mappings against `quickbite_db`.
 4. To initialize manually via MySQL CLI/Workbench (if setting `SQL_INIT_MODE=never`): execute [schema.sql](../backend/src/main/resources/db/schema.sql) against `quickbite_db`.
 5. Verify tables in MySQL:
    ```sql

@@ -2,7 +2,9 @@ package com.quickbite.controller;
 
 import com.quickbite.dto.cart.AddToCartRequest;
 import com.quickbite.dto.cart.CartResponse;
+import com.quickbite.dto.cart.CartSuggestionResponse;
 import com.quickbite.dto.cart.CartValidateRequest;
+import com.quickbite.dto.cart.ReplaceCartItemRequest;
 import com.quickbite.dto.cart.UpdateCartItemRequest;
 import com.quickbite.response.ApiResponse;
 import com.quickbite.service.CartService;
@@ -13,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * CUSTOMER-only shopping cart endpoints protected by role authorization and CSRF.
@@ -50,6 +54,43 @@ public class CartController {
         return ResponseEntity.ok(
                 ApiResponse.success(
                         "Cart validated successfully",
+                        HttpStatus.OK.value(),
+                        cart
+                )
+        );
+    }
+
+    @GetMapping("/suggestions")
+    public ResponseEntity<ApiResponse<List<CartSuggestionResponse>>> getReplacementSuggestions(
+            Authentication authentication) {
+
+        List<CartSuggestionResponse> suggestions =
+                cartService.getReplacementSuggestions(authentication.getName());
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Cart replacement suggestions retrieved successfully",
+                        HttpStatus.OK.value(),
+                        suggestions
+                )
+        );
+    }
+
+    @PostMapping("/items/{itemId}/replace")
+    public ResponseEntity<ApiResponse<CartResponse>> replaceCartItem(
+            @PathVariable Long itemId,
+            @Valid @RequestBody ReplaceCartItemRequest request,
+            Authentication authentication) {
+
+        CartResponse cart = cartService.replaceUnavailableItem(
+                authentication.getName(),
+                itemId,
+                request
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Unavailable cart item replaced successfully",
                         HttpStatus.OK.value(),
                         cart
                 )

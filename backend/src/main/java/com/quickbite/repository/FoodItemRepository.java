@@ -31,6 +31,8 @@ public interface FoodItemRepository extends JpaRepository<FoodItem, Long> {
 
     boolean existsByRestaurant_IdAndNameIgnoreCase(Long restaurantId, String name);
 
+    java.util.Optional<FoodItem> findByRestaurant_IdAndNameIgnoreCase(Long restaurantId, String name);
+
     /**
      * Public menu for an approved, active restaurant with optional filters.
      */

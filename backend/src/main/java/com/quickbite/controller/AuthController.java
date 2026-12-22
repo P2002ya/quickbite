@@ -4,6 +4,7 @@ package com.quickbite.controller;
 import com.quickbite.dto.auth.LoginRequest;
 import com.quickbite.dto.auth.OwnerRegisterRequest;
 import com.quickbite.dto.auth.RegisterRequest;
+import com.quickbite.dto.user.ChangePasswordRequest;
 import com.quickbite.dto.user.UserResponse;
 import com.quickbite.response.ApiResponse;
 import com.quickbite.service.AuthService;
@@ -210,5 +211,21 @@ public class AuthController {
                         null
                     )
                 );
+    }
+
+    @PatchMapping("/password")
+    public ResponseEntity<ApiResponse<Void>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+
+        authService.changePassword(authentication.getName(), request);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Password updated successfully",
+                        HttpStatus.OK.value(),
+                        null
+                )
+        );
     }
 }

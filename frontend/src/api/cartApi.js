@@ -58,3 +58,18 @@ export async function clearCart() {
   const response = await axiosClient.delete('/cart', { headers })
   return response.data
 }
+
+export async function getCartSuggestions() {
+  const response = await axiosClient.get('/cart/suggestions')
+  return response.data
+}
+
+export async function replaceCartItem(itemId, replacementFoodItemId) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.post(
+    `/cart/items/${itemId}/replace`,
+    { replacementFoodItemId },
+    { headers }
+  )
+  return response.data
+}

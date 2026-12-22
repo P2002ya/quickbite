@@ -54,12 +54,27 @@ function CustomerHome() {
           </div>
 
           <div className="col-12 col-md-6">
-            <div className="qb-card h-100">
-              <h2 className="h5 mb-2">Upcoming Phases</h2>
-              <p className="qb-text-muted mb-0">
-                Profile &amp; Delivery Address editing (Phase 9) and Cash-on-Delivery Checkout
-                &amp; Order History (Phases 10–11) are scheduled next on the roadmap.
-              </p>
+            <div className="qb-card h-100 d-flex flex-column justify-content-between">
+              <div>
+                <h2 className="h5 mb-2">Delivery &amp; Account Summary</h2>
+                <p className="qb-text-muted mb-2">
+                  <strong>Saved Phone:</strong> {user?.phone || 'Not added yet'}
+                </p>
+                <p className="qb-text-muted mb-2">
+                  <strong>Delivery Address:</strong> {user?.address || 'Add an address at checkout'}
+                </p>
+                <p className="qb-text-muted mb-3">
+                  <strong>Delivery PIN Code:</strong> {user?.pinCode || 'Not set'}
+                </p>
+              </div>
+              <div className="d-flex flex-wrap gap-2">
+                <Link to="/meals" className="btn qb-btn-outline btn-sm">
+                  Smart Meal Finder
+                </Link>
+                <Link to="/cart" className="btn qb-btn-primary btn-sm">
+                  View Cart
+                </Link>
+              </div>
             </div>
           </div>
         </div>

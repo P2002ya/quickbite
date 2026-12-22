@@ -62,6 +62,12 @@ public class Order {
     @Column(name = "delivery_fee_snapshot", nullable = false, precision = 10, scale = 2)
     private BigDecimal deliveryFeeSnapshot = BigDecimal.ZERO;
 
+    @Column(name = "coupon_code_snapshot", length = 40)
+    private String couponCodeSnapshot;
+
+    @Column(name = "discount_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal discountAmount = BigDecimal.ZERO;
+
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
@@ -82,6 +88,14 @@ public class Order {
 
     @Column(name = "delivery_confirmed_at")
     private LocalDateTime deliveryConfirmedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false, length = 30)
+    private PaymentMethod paymentMethod = PaymentMethod.COD;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false, length = 30)
+    private PaymentStatus paymentStatus = PaymentStatus.PENDING;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -133,8 +147,17 @@ public class Order {
         if (this.deliveryFeeSnapshot == null) {
             this.deliveryFeeSnapshot = BigDecimal.ZERO;
         }
+        if (this.discountAmount == null) {
+            this.discountAmount = BigDecimal.ZERO;
+        }
         if (this.deliveryConfirmed == null) {
             this.deliveryConfirmed = false;
+        }
+        if (this.paymentMethod == null) {
+            this.paymentMethod = PaymentMethod.COD;
+        }
+        if (this.paymentStatus == null) {
+            this.paymentStatus = PaymentStatus.PENDING;
         }
     }
 
@@ -199,6 +222,22 @@ public class Order {
         this.deliveryFeeSnapshot = deliveryFeeSnapshot;
     }
 
+    public String getCouponCodeSnapshot() {
+        return couponCodeSnapshot;
+    }
+
+    public void setCouponCodeSnapshot(String couponCodeSnapshot) {
+        this.couponCodeSnapshot = couponCodeSnapshot;
+    }
+
+    public BigDecimal getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public void setDiscountAmount(BigDecimal discountAmount) {
+        this.discountAmount = discountAmount;
+    }
+
     public BigDecimal getTotalAmount() {
         return totalAmount;
     }
@@ -253,6 +292,22 @@ public class Order {
 
     public void setDeliveryConfirmedAt(LocalDateTime deliveryConfirmedAt) {
         this.deliveryConfirmedAt = deliveryConfirmedAt;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(PaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public PaymentStatus getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(PaymentStatus paymentStatus) {
+        this.paymentStatus = paymentStatus;
     }
 
     public Long getVersion() {

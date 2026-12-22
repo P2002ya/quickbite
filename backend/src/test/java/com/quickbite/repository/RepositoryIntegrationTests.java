@@ -12,11 +12,16 @@ import java.math.BigDecimal;
 
 import com.quickbite.entity.Cart;
 import com.quickbite.entity.CartItem;
+import com.quickbite.entity.Coupon;
+import com.quickbite.entity.CouponRedemption;
+import com.quickbite.entity.DiscountType;
+import com.quickbite.entity.Favorite;
 
 import com.quickbite.entity.Order;
 import com.quickbite.entity.OrderItem;
 import com.quickbite.entity.OrderStatus;
 import com.quickbite.entity.OrderStatusHistory;
+import com.quickbite.entity.Review;
 
 import jakarta.persistence.EntityManager;
 
@@ -27,6 +32,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,10 +74,22 @@ class RepositoryIntegrationTests {
     private OrderStatusHistoryRepository orderStatusHistoryRepository;
 
     @Autowired
+    private FavoriteRepository favoriteRepository;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
+
+    @Autowired
+    private CouponRepository couponRepository;
+
+    @Autowired
+    private CouponRedemptionRepository couponRedemptionRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Test
-    void verifyAllTenRepositoriesAreAvailable() {
+    void verifyAllFourteenRepositoriesAreAvailable() {
 
         assertThat(userRepository).isNotNull();
         assertThat(restaurantRepository).isNotNull();
@@ -83,6 +101,10 @@ class RepositoryIntegrationTests {
         assertThat(orderItemRepository).isNotNull();
         assertThat(restaurantServiceAreaRepository).isNotNull();
         assertThat(orderStatusHistoryRepository).isNotNull();
+        assertThat(favoriteRepository).isNotNull();
+        assertThat(reviewRepository).isNotNull();
+        assertThat(couponRepository).isNotNull();
+        assertThat(couponRedemptionRepository).isNotNull();
     }
 
     @Test
@@ -757,5 +779,65 @@ void shouldPersistServiceAreasOrderStatusHistoryAndOptimisticVersions() {
                 assertThat(entry.getFromStatus()).isEqualTo(OrderStatus.PLACED);
                 assertThat(entry.getToStatus()).isEqualTo(OrderStatus.REJECTED);
             });
+}
+
+@Test
+void shouldPersistV3FavoritesReviewsCouponsAndReadyStatus() {
+    User customer = new User();
+    customer.setFullName("V3 Customer");
+    customer.setEmail("v3-" + UUID.randomUUID() + "@example.com");
+    customer.setPasswordHash("test-only-password-hash");
+    customer.setPhone("9876543210");
+    customer.setRole(Role.CUSTOMER);
+    customer = userRepository.saveAndFlush(customer);
+
+    Restaurant restaurant = new Restaurant();
+    restaurant.setName("V3 Kitchen " + UUID.randomUUID());
+    restaurant.setCuisineType("Indian");
+    restaurant.setAddress("20 FC Road");
+    restaurant.setCity("Pune");
+    restaurant.setPhone("9876543210");
+    restaurant.setApprovalStatus(ApprovalStatus.APPROVED);
+    restaurant = restaurantRepository.saveAndFlush(restaurant);
+
+    favoriteRepository.saveAndFlush(new Favorite(customer, restaurant));
+    assertThat(favoriteRepository.existsByUser_IdAndRestaurant_Id(customer.getId(), restaurant.getId())).isTrue();
+
+    Order order = new Order(
+            customer,
+            restaurant,
+            "v3-chk-" + UUID.randomUUID(),
+            OrderStatus.READY,
+            new BigDecimal("300.00"),
+            new BigDecimal("25.00"),
+            new BigDecimal("275.00"),
+            "V3 Customer",
+            "9876543210",
+            "20 FC Road, Pune",
+            "411004"
+    );
+    order.setCouponCodeSnapshot("WELCOME50");
+    order.setDiscountAmount(new BigDecimal("50.00"));
+    order = orderRepository.saveAndFlush(order);
+    assertThat(order.getStatus()).isEqualTo(OrderStatus.READY);
+
+    Review review = reviewRepository.saveAndFlush(
+            new Review(customer, restaurant, order, 5, "Fresh and timely"));
+    assertThat(review.getRating()).isEqualTo(5);
+
+    Coupon coupon = new Coupon();
+    coupon.setCode("V3SAVE" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+    coupon.setDescription("Flat 50 off");
+    coupon.setDiscountType(DiscountType.FIXED);
+    coupon.setDiscountValue(new BigDecimal("50.00"));
+    coupon.setMinOrderAmount(new BigDecimal("199.00"));
+    coupon.setValidFrom(LocalDateTime.now().minusDays(1));
+    coupon.setValidUntil(LocalDateTime.now().plusDays(10));
+    coupon.setUsageLimit(100);
+    coupon = couponRepository.saveAndFlush(coupon);
+
+    CouponRedemption redemption = couponRedemptionRepository.saveAndFlush(
+            new CouponRedemption(coupon, customer, order, new BigDecimal("50.00")));
+    assertThat(redemption.getDiscountApplied()).isEqualByComparingTo("50.00");
 }
 }
