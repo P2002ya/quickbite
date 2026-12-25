@@ -2,32 +2,32 @@
 
 Development status: [PROGRESS.md](docs/PROGRESS.md).
 
-QuickBite is a Java full-stack food delivery portfolio project developed incrementally against a seven-day capstone target. It uses React, Java 21, Spring Boot and MySQL in a layered monolithic architecture.
-
+QuickBite is a multi-role Java full-stack food delivery marketplace (`Smart Meals. Smarter Ordering.`) developed incrementally using React 19, Java 21, Spring Boot 4.2.0, Spring Security, Spring Data JPA, Hibernate, and MySQL 8.
 
 ## Features and development status
 
-### Implemented
+### Implemented (Phases 1–8 / 8R Verified)
 
-- Ten-table MySQL schema, ten JPA entities and ten Spring Data JPA repositories.
-- REST DTOs, validation, standard API responses and centralized exception handling.
-- Three-role (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`) registration (`/register`, `/register-owner`), login/logout, session restoration, active-session suspension revocation (`ActiveUserSessionFilter`), BCrypt and session-backed CSRF.
-- React protected routes, responsive navigation, restaurant owner onboarding/dashboard (`/owner`), and admin governance (`/admin/restaurants`, `/admin/users`).
-- Public restaurant list, search and details pages (excluding pending/rejected/suspended restaurants), with illustrative local restaurant images and delivery fee display.
-- Latest Foundation Correction verification: **130/130 backend tests** against isolated `quickbite_test_db` and successful Vite production build (**137 modules**).
-- Customer home dashboard remains a placeholder until menu/cart/order phases (Phases 7–11).
-### Planned
+- **Three-Role Marketplace & Security:** `CUSTOMER`, `RESTAURANT_OWNER`, and `ADMIN` registration (`/register`, `/register-owner`), server-side HTTP session authentication, active-session revocation (`ActiveUserSessionFilter`), BCrypt password hashing (strength 10), session-backed CSRF (`X-CSRF-TOKEN`), and role/ownership isolation.
+- **Restaurant Onboarding & Serviceability:** Owner onboarding (`PENDING` -> `ADMIN` approval/rejection/suspension), PIN-code delivery serviceability (`restaurant_service_areas`), delivery fees, and open/closed kitchen management (`/owner`, `/admin/restaurants`, `/admin/users`).
+- **Categories, Menus & Smart Meal Finder:** Global category management (`/admin/categories`), owner menu CRUD & availability toggles, public restaurant menus (`/restaurants/:id`), and food/budget/dietary/PIN-code discovery (`/meals`) with dish-specific open-license imagery and neutral SVG fallback.
+- **Persistent Shopping Cart & Intelligent Cart Guardian:** Customer-scoped carts with `1..20` quantity validation, one-restaurant-per-cart conflict confirmation, changed-price and unavailable-item detection, same-restaurant replacement suggestions (`/api/cart/suggestions`, `/api/cart/items/{id}/replace`), floating cart clearance, and guest `+ Add -> Login <-> Register` intent preservation.
+- **Database Foundation (V3 Upgraded, V4 Phase 9A Next):** Fourteen-table V3 MySQL baseline (`users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas`, `order_status_history`, `favorites`, `reviews`, `coupons`, `coupon_redemptions`), with Phase 9A adding `customer_addresses` and `password_reset_tokens` (V4).
 
-Phase 7 category/food-item APIs and menu UI; later customer cart, profile/delivery-address, checkout/order workflows, full ADMIN features, end-to-end tests, security hardening and production deployment.
+### Planned (Phases 9–15)
+
+- **Phase 9:** Global delivery location selector, backend cart PIN serviceability validation, customer profile & saved addresses (`customer_addresses`), and secure email-based password recovery (`password_reset_tokens`).
+- **Phases 10–12:** Transactional checkout (address/instruction/coupon snapshots, COD & labelled simulated UPI), smart kitchen operations & real-time order lifecycle (`READY`, delivery confirmation, verified reviews, smart reorder, support workflow), and admin governance & audit trail.
+- **Phases 13–15:** Premium UX & Pune-first marketplace expansion (`13A–13B`), provider-independent AI Meal Copilot & deterministic `BigDecimal` meal optimization (`13C–13E`), DB-backed analytics & favorites (`13F–13G`), testing/CI (`14`), and final interview/demo delivery (`15`).
 ## Tech stack
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 19, Vite 6, JavaScript ES6+, Bootstrap 5, React Router 7, Axios |
+| Frontend | React 19, Vite 6, JavaScript ES6+, Bootstrap 5, Lucide React, React Router 7, Axios |
 | Backend | Java 21, Spring Boot 4.2.0, Spring MVC, Spring Security, Spring Data JPA, Hibernate, Jakarta Bean Validation |
 | Database | MySQL 8.0 (verified with 8.0.46), MySQL Connector/J |
-| Build and tools | Maven Wrapper (Maven 3.10.2), Node.js, npm, Git, MySQL Workbench |
-| Testing | Spring Boot Test, MockMvc, repository integration tests, manual browser checks |
+| Build and tools | Maven Wrapper, Node.js, npm, Git, MySQL Workbench |
+| Testing | Spring Boot Test, JUnit 5, Mockito, MockMvc, repository integration tests (`quickbite_test_db`) |
 
 ## Architecture
 
@@ -102,9 +102,9 @@ Set these in the terminal used to start the backend. Avoid recording real secret
 
 ### 2. Schema initialization
 
-The approved schema uses [schema.sql](backend/src/main/resources/db/schema.sql) for fresh installs and [V2__fc04_ten_table_upgrade.sql](backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql) for upgrading existing 8-table instances, paired with Hibernate `ddl-auto=validate`.
+The approved schema uses [schema.sql](backend/src/main/resources/db/schema.sql) for fresh installs and non-destructive upgrade scripts (`V2__fc04_ten_table_upgrade.sql`, `V3__fourteen_table_and_ready_status.sql`, and upcoming Phase 9A `V4__phase9_addresses_and_password_reset.sql`) paired with Hibernate `ddl-auto=validate`.
 
-The ten tables are `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas` and `order_status_history`.
+See [DATABASE-DESIGN.md](docs/DATABASE-DESIGN.md) for the complete table definitions, constraints, and ER diagram.
 
 Alternatively, execute the schema script manually against `quickbite_db` and set `$env:SQL_INIT_MODE = "never"` in the backend terminal. Do not use destructive schema generation. The initialization script is not a general schema migration mechanism.
 
@@ -167,43 +167,23 @@ Frontend production build (from `frontend/`):
 npm run build
 ```
 
-Latest recorded verification on 2026-12-17 (Foundation Correction FC-01–FC-13):
-
-| Check | Result |
-|---|---|
-| Backend automated tests | 130 passed; 0 failures, errors or skipped (`quickbite_test_db`) |
-| JPA entities & repositories | 10 initialized and validated |
-| Frontend production build | Successful, 137 modules, 18.18 seconds |
-| Live HTTP/API smoke test | Customer/owner registration, onboarding, approval, rejection, suspension, and session revocation verified on ports 8080 & 5173 |
-| Database | Ten tables in `quickbite_db` and `quickbite_test_db`; existing 5 users & 4 legacy restaurants preserved |
-
-Manual browser checks also covered responsive layouts, keyboard navigation, validation, CSRF recovery and network errors. These checks are not an automated frontend suite or a formal accessibility audit. Test count is not code coverage. A production build is not a deployment.
+Latest recorded Phase 8R verification on `quickbite_test_db` (`3473387`): **139/139** backend tests passed and Vite built **2,361** modules (automated Chrome DOM checks remain blocked by missing `DevToolsActivePort` and are tracked in [PROGRESS.md](docs/PROGRESS.md)). See [PROGRESS.md](docs/PROGRESS.md) for live test counts after each phase.
 
 ## Development roadmap
 
 | Phase | Milestone | Status |
 |---|---|---|
-| 1 | Project Initialization | Completed |
-| 2 | Database Schema & Domain Modeling | Completed |
-| 3 | Backend Foundation & Repositories | Completed |
-| 4 | Authentication & Spring Security | Completed |
-| 5 | React Authentication UI | Completed |
-| 6 | Restaurant Management | Completed — `ccaf64b` |
-| 7 | Categories, Food Items & Search | Pending |
-| 8 | Shopping Cart | Pending |
-| 9 | Customer Profile & Delivery Address | Pending |
-| 10 | Checkout & Order Processing | Pending |
-| 11 | Order History & Status Management | Pending |
-| 12 | Admin Dashboard & Management | Pending |
-| 13 | Full Stack Integration & UI Improvements | Pending |
-| 14 | Testing, Validation & Security Review | Pending |
-| 15 | Documentation, GitHub & Final Delivery | Pending |
+| 1–7 | Initialization through Categories, Food Items & Search | Completed |
+| 8 / 8R | Shopping Cart, Intelligent Cart Guardian & Recovery | Completed |
+| 9 | Location Intelligence, Profile, Addresses & Account Recovery (`V4`) | Next |
+| 10–12 | Checkout/Payment Simulation, Kitchen Ops/Live Orders & Admin Control | Pending |
+| 13–15 | UX, AI Meal Copilot, Optimization, Analytics, Testing/CI & Delivery | Pending |
 
-The seven-day schedule is a target, not a guarantee. No additional paid development tools or services have been purchased.
+Detailed phase & subphase breakdown (`13A–13G`): [DEVELOPMENT-ROADMAP.md](docs/DEVELOPMENT-ROADMAP.md). No paid services or external commercial APIs are used.
 
 ## Known limitations
 
-Category/menu, cart, checkout, order and complete ADMIN workflows remain pending. Automated frontend testing, dedicated test database, production TLS/cookies, rate limiting, session revocation, admin provisioning, ownership checks and formal accessibility testing remain open review items. Phase 6 is on GitHub as `ccaf64b`; this is not a production release. Do not commit passwords or real customer data.
+Profile saved addresses UI, Forgot Password recovery, cart-level PIN serviceability enforcement, transactional checkout, kitchen order lifecycle, admin analytics, AI Meal Copilot, automated frontend tests (`frontend/package.json`), and headless browser DOM automation remain pending across Phases 9–14. Never commit passwords, reset tokens, or real customer data.
 
 ## Project documentation
 

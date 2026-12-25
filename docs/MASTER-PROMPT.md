@@ -1,8 +1,8 @@
-# QuickBite — Master Project Specification
+# QuickBite — Master Project Specification (Frozen V7.0 Alignment)
 
 Current status: see [PROGRESS.md](PROGRESS.md).
 
-**Last updated:** 2026-12-22 — Product Experience Correction & Phase 9–13B Architecture Approval (V5 Alignment)
+**Last updated:** 2026-12-25 — Final Frozen Master Prompt V7.0 & Phase 9A V4 Schema Alignment
 
 ## 1. Project Context
 
@@ -20,7 +20,7 @@ Current status: see [PROGRESS.md](PROGRESS.md).
 | Layer | Technologies |
 |---|---|
 | Frontend | React 19, Vite 6, JavaScript ES6+, HTML5, CSS3, Bootstrap 5, Lucide React, React Router 7, Axios |
-| Backend | Java 21, Spring Boot 4.2.0, Spring MVC, Spring Security, Spring Data JPA, Hibernate, REST APIs, Maven Wrapper |
+| Backend | Java 21, Spring Boot 4.2.0, Spring MVC, Spring Security, Spring Data JPA, Hibernate, REST APIs, Mail (`spring-boot-starter-mail` env-configured), Maven Wrapper |
 | Database | MySQL 8.0 |
 | Tooling | Antigravity, Git, GitHub, Postman (optional free usage), MySQL Workbench, PowerShell |
 
@@ -38,10 +38,9 @@ React Frontend → Axios → Spring Security Filter Chain
     → Spring Data JPA / Hibernate → MySQL
 ```
 
-- **Fourteen current tables (`quickbite_db` / `quickbite_test_db`):** `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas`, `order_status_history`, `favorites`, `reviews`, `coupons`, `coupon_redemptions`. See [DATABASE-DESIGN.md](DATABASE-DESIGN.md).
-- **Approved Phase 9 V4 expansion (`16` tables, pending V4 design approval):** `customer_addresses` (multiple saved addresses with labels & default consistency) and `password_reset_tokens` (cryptographically random hashed single-use 15-minute expiry recovery tokens).
-- **Schema management:** Version-controlled, non-destructive [db/schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installs and [V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql) + [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql) for existing `quickbite_db` upgrades, executed before Hibernate `ddl-auto=validate`. No Flyway or destructive `create`/`create-drop`.
-- **Delivery address & global location:** Currently `users.address`/`users.pin_code` serve as baseline; Phase 9 adds `customer_addresses`, global location context (`LocationContext` + navbar selector), location-aware discovery, and **backend cart-level serviceability validation** (preventing Pune customers from ordering from Mumbai-only kitchens) reusing `restaurant_service_areas`. Preserve `delivery_name`, `delivery_phone`, `delivery_address`, and `delivery_pin_code` snapshots in `orders`.
+- **Sixteen current tables (`quickbite_db` / `quickbite_test_db`):** `users`, `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas`, `order_status_history`, `favorites`, `reviews`, `coupons`, `coupon_redemptions`, `customer_addresses`, `password_reset_tokens`. See [DATABASE-DESIGN.md](DATABASE-DESIGN.md). Any later table addition (e.g., support tickets, payment attempts, audit logs) requires separate V5+ design review & approval.
+- **Schema management:** Version-controlled, non-destructive [db/schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installs and [V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql), [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql), and [V4__phase9_addresses_and_password_reset.sql](../backend/src/main/resources/db/migration/V4__phase9_addresses_and_password_reset.sql) for existing `quickbite_db` upgrades, executed before Hibernate `ddl-auto=validate`. No Flyway or destructive `create`/`create-drop`.
+- **Delivery address & global location:** `customer_addresses` stores multiple saved addresses (`HOME`, `WORK`, `OTHER`) with DB-enforced single default (`default_marker` generated column), while `users.address`/`users.pin_code` stay synchronized with the active default during Phase 9; legacy addresses missing a valid 6-digit PIN are flagged `is_delivery_complete = false` and blocked from checkout until completed. Phase 9B–9C add global location selector, location-aware discovery, and backend cart-level PIN serviceability checks reusing `restaurant_service_areas`. Preserve `delivery_name`, `delivery_phone`, `delivery_address`, and `delivery_pin_code` snapshots in `orders`.
 - **Order items, instructions & discounts:** Preserve food name, unit price, coupon code, discount amount, optional cooking/delivery instructions (Phase 10 validation & snapshots), and payment method/status snapshots. Use Java BigDecimal and SQL DECIMAL for monetary amounts.
 - **API contract:** Use ApiResponse<T>, feature-based DTOs, Bean Validation and centralized exception handling. Do not expose persistence entities or password hashes in authentication responses.
 - **Service layer:** Enforce business rules, ownership and transaction boundaries; controllers delegate to services.
@@ -49,11 +48,18 @@ React Frontend → Axios → Spring Security Filter Chain
 
 ---
 
-## 4. Core scope & Phased Maturity
-- **Completed / Foundation Verified (Phases 1–8 / 8R):** Three-role authentication (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), restaurant onboarding/approval/suspension & PIN serviceability, categories & menu CRUD, Smart Meal Finder, persistent Shopping Cart & Intelligent Cart Guardian (with same-restaurant replacement suggestions), and verified 14-table database foundation.
-- **Scheduled in Phase 9:** Customer Profile, `customer_addresses` (table 15, V4), Global Location Management & location-aware discovery, backend cart-level delivery serviceability checks, and secure email-based `password_reset_tokens` (table 16, V4, rate-limited & hashed with free SMTP env config + session invalidation on reset).
-- **Scheduled in Phases 10–13:** COD / labelled simulated UPI Checkout, optional cooking & delivery instructions (validated & snapshotted) & Coupons (Phase 10); Order Lifecycle including `READY`, Customer Delivery Confirmation, Printable Receipts, Smart Reorder, Verified Delivered-Order Reviews & Order-Specific Help/Support Workflow (Phase 11); Admin Dashboard, Governance & Support-Ticket Resolution (Phase 12); and Phase 13A–13G (Design System, compact ordering-focused Restaurant Profile + multi-dish photos + public business Contact Restaurant / More Info / Get Help + weekly opening hours + coherent Pune-first 10-kitchen marketplace in `13B`, Provider-independent AI Smart Meal Concierge + deterministic `BigDecimal` Budget Meal Builder + explainability in `13C–13E`, DB-backed Analytics in `13F`, and Favorites in `13G`).
-- **Operational & Contact Honesty Rule:** Never invent phone numbers, expose restaurant owners' private account contacts, or add fake contact/chat buttons. If no valid public business contact exists, show an honest unavailable state. Never fabricate ratings, delivery times, or opening hours, and never claim email recovery verified until real SMTP delivery is tested.
+## 4. Seven Flagship Systems & Phased Maturity
+- **Completed / Foundation Verified (Phases 1–8R & Phase 9A):** Three-role authentication (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), restaurant onboarding/approval/suspension & PIN serviceability, categories & menu CRUD, Smart Meal Finder, persistent Shopping Cart & Intelligent Cart Guardian (with replacement suggestions), and verified 16-table V4 schema (`customer_addresses`, `password_reset_tokens`, `users.password_updated_at`).
+- **Scheduled in Phases 9B–9E:** Global delivery location & discovery (`9B`), backend cart-level PIN serviceability validation (`9C`), profile & multi-address book API/UI (`9D`), and CSPRNG SHA-256 single-use Forgot Password via free env SMTP + credential-timestamp session invalidation (`9E`).
+- **Seven Flagship Engineering Systems (Phases 9–13):**
+  1. **QuickBite AI Meal Copilot** (`13C`) — provider-independent NL intent parsing + Java validation + DB inventory grounding.
+  2. **Intelligent Meal Optimization Engine** (`13D`) — deterministic `BigDecimal` single-restaurant meal-combination algorithm.
+  3. **Self-Recovery Cart Guardian** (`8` + `9C`) — restaurant conflict, price-shift, unavailable item swaps, & delivery PIN validation.
+  4. **Smart Kitchen Operations Engine** (`11`) — incoming/prep/ready queues, configurable active-order capacity, busy mode, & concurrency control.
+  5. **Real-Time Order Intelligence** (`11`) — `READY`/`CONFIRMED` (Accepted) state machine, SSE + polling fallback, delivery confirmation, order support workflow, & smart reorder.
+  6. **Restaurant Business Intelligence & Admin Control Center** (`12` + `13F`) — DB-backed analytics, exception/payment-retry reconciliation, & administrative audit trail.
+  7. **Personalized Food Discovery Engine** (`13E` + `13G`) — explainable deterministic ranking from preferences, favorites, & verified history + cold-start fallback.
+- **Operational & Contact Honesty Rule:** Never fabricate phone numbers, expose owners' private account contacts, invent ratings/opening hours/delivery times, or add dummy support buttons. Never misrepresent deterministic fallback as generative AI, simulated payments as real transactions, or unverified SMTP email as delivered.
 
 ## 5. Mandatory Business Rules
 

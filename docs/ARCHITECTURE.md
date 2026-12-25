@@ -1,16 +1,16 @@
 # QuickBite — Architecture Overview
 
 <!-- QB-CURRENT-START -->
-**Current architecture checkpoint:** React → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate → MySQL. Auth, three-role marketplace governance (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), and 10-table foundation completed through **Phase 6 + Foundation Correction (`FC-01–FC-12`)**. **Phase 7 next**; full menu/cart/order flows remain pending.
+**Current architecture checkpoint:** React 19 → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8. Auth, three-role governance (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), categories/menus, Smart Meal Finder, Shopping Cart & Intelligent Cart Guardian, and V3 (`14` tables) completed through **Phase 8R**; **Phase 9A** adds `customer_addresses` & `password_reset_tokens` (`V4`), followed by Phases 9B–15.
 <!-- QB-CURRENT-END -->
 
-**Last updated:** 2026-12-17
-**Status:** Phases 1–6 and Foundation Correction (`FC-01–FC-12`) completed, including 3-role security, 10-table schema, owner onboarding/isolation, and admin approval/suspension governance.
-**Next phase:** Phase 7 — Categories, Food Items & Search (not started).
+**Last updated:** 2026-12-25 (Final V7.0 Alignment)
+**Status:** Phases 1–8 / 8R completed; Phase 9A V4 migration and Phases 9B–15 active on roadmap.
+**Next phase:** Phase 9 — Location Intelligence, Profile, Addresses & Account Recovery.
 
 ## 1. High-Level Layered Architecture
 
-QuickBite is a layered monolithic REST application. React uses Axios to call Spring MVC controllers, which delegate to services and Spring Data JPA repositories. Authentication and restaurant workflows are implemented; menu, cart and checkout business flows are future phases.
+QuickBite is a modular layered monolithic REST application. React uses Axios to call Spring MVC controllers, which delegate to services and Spring Data JPA repositories. Authentication, marketplace governance, categories/menus, search, and shopping cart workflows are implemented; saved addresses, location-aware ordering, checkout, kitchen operations, admin control center, AI Meal Copilot, and analytics follow in Phases 9–13.
 
 ```text
 React frontend (Vite, JavaScript, Bootstrap, React Router)

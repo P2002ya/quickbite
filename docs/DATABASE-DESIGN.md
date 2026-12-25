@@ -1,19 +1,19 @@
-# QuickBite — Database Design (Approved 14-Table Schema)
+# QuickBite — Database Design (Current 16-Table V4 Schema)
 
 <!-- QB-CURRENT-START -->
-**Current feature maturity (2026-12-18):** Upgraded via non-destructive [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql) to **14 tables** and **14 JPA entities** (preserving all existing users, restaurants, categories, and food items). Categories, menus, Smart Meal Finder, PIN serviceability, Shopping Cart, Intelligent Cart Guardian recovery, and Profile/Password services are implemented; full Profile UI, Checkout/Coupons, Order Lifecycle/Tracking, and Analytics belong to Phases 9–12.
+**Current feature maturity (2026-12-25):** Safely upgraded via non-destructive [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql) and [V4__phase9_addresses_and_password_reset.sql](../backend/src/main/resources/db/migration/V4__phase9_addresses_and_password_reset.sql) to **16 tables**, **16 JPA entities**, and **16 Spring Data repositories** (preserving all legacy records). Phase 9A completes `customer_addresses`, `password_reset_tokens`, and `users.password_updated_at`; Phase 9B–9E UI/services and Phases 10–13 workflows follow.
 <!-- QB-CURRENT-END -->
 
 **Databases:** `quickbite_db` (local development) and `quickbite_test_db` (isolated tests) — MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`
-**Schema Management (Option B):** Non-destructive [schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installations and versioned scripts ([V2__fc04_ten_table_upgrade.sql](../backend/src/main/resources/db/migration/V2__fc04_ten_table_upgrade.sql), [V3__fourteen_table_and_ready_status.sql](../backend/src/main/resources/db/migration/V3__fourteen_table_and_ready_status.sql)) for existing upgrades before Hibernate `spring.jpa.hibernate.ddl-auto=validate`.
+**Schema Management (Option B):** Non-destructive [schema.sql](../backend/src/main/resources/db/schema.sql) for fresh installations and versioned scripts (`V2`, `V3`, `V4`) for existing upgrades before Hibernate `spring.jpa.hibernate.ddl-auto=validate`.
 
 ---
 
-## 1. Approved Fourteen-Table Overview
+## 1. Approved Sixteen-Table Overview
 
 | # | Table Name | JPA Entity | Purpose |
 | :--- | :--- | :--- | :--- |
-| 1 | `users` | `User` | Registered customers, restaurant owners, and admins, including `address` and `pin_code` |
+| 1 | `users` | `User` | Registered customers, owners, and admins (`address`, `pin_code`, and `password_updated_at`) |
 | 2 | `restaurants` | `Restaurant` | Partner restaurants with nullable unique `owner_id`, `approval_status`, `is_active`, `delivery_fee`, and `pin_code` |
 | 3 | `categories` | `Category` | Global food categories shared across all restaurants |
 | 4 | `food_items` | `FoodItem` | Menu items linked to a restaurant and a global category |
@@ -27,6 +27,8 @@
 | 12 | `reviews` | `Review` | Verified delivered-order ratings (`1..5`) and comments (`UNIQUE(order_id)`) |
 | 13 | `coupons` | `Coupon` | Platform promotional discount rules (`PERCENTAGE`/`FIXED`, expiry, limits, `@Version`) |
 | 14 | `coupon_redemptions` | `CouponRedemption` | Transaction-safe coupon redemption tracking per order and customer |
+| 15 | `customer_addresses` | `CustomerAddress` | Saved customer addresses (`HOME`/`WORK`/`OTHER`), completeness flag, and generated single-default guard (`default_marker`) |
+| 16 | `password_reset_tokens` | `PasswordResetToken` | Single-use SHA-256 hashed recovery tokens (15-min expiry, `@Version`) |
 
 ---
 
@@ -274,6 +276,14 @@ erDiagram
 
 ### 3.13 `coupons` & 3.14 `coupon_redemptions` (`Coupon`, `CouponRedemption`)
 - **Constraints:** `uk_coupons_code UNIQUE (code)`, positive discount & non-negative min-order/times-used checks, `@Version` optimistic lock on `Coupon`, plus `uk_coupon_redemptions_order_id UNIQUE (order_id)` and `uk_coupon_redemptions_coupon_user UNIQUE (coupon_id, user_id)` for atomic single-redemption safety.
+
+### 3.15 `customer_addresses` (`CustomerAddress`)
+- **Foreign Keys & Constraints:** `user_id` -> `users(id)` (`ON DELETE CASCADE`), `uk_customer_addresses_user_default UNIQUE (user_id, default_marker)` using MySQL `STORED` generated column `default_marker` (`1` when `is_default = TRUE`, else `NULL`), `chk_customer_addresses_label` (`HOME`/`WORK`/`OTHER`), `chk_customer_addresses_pin`, and `chk_customer_addresses_complete_pin` (migrated addresses missing a valid 6-digit PIN store `is_delivery_complete = FALSE` and are blocked from checkout until updated).
+- **Indexes:** `idx_customer_addresses_user_id`, `idx_customer_addresses_pin_code`.
+
+### 3.16 `password_reset_tokens` (`PasswordResetToken`)
+- **Foreign Keys & Constraints:** `user_id` -> `users(id)` (`ON DELETE CASCADE`), `uk_password_reset_tokens_hash UNIQUE (token_hash)`, `chk_password_reset_tokens_hash_len CHECK (CHAR_LENGTH(token_hash) = 64)`, `@Version` optimistic lock.
+- **Indexes:** `idx_password_reset_tokens_user_created`, `idx_password_reset_tokens_expires_at`.
 
 ---
 

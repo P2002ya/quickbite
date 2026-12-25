@@ -11,14 +11,14 @@ Seven-day target; no additional expenditure. Follow AGENTS.md. Detailed historic
 | 5 | React Authentication UI | Completed |
 | 6 | Restaurant Management | Completed |
 | 7 | Categories, Food Items & Search | Completed |
-| 8 | Shopping Cart & Intelligent Cart Guardian (+ Phase 8R Recovery) | Completed (verified & ready for publication) |
-| 9 | Global Delivery Location, Cart Serviceability, Customer Profile, Saved Addresses & Password Recovery (`V4`) | Next — V4 design first |
-| 10 | Checkout, Cooking/Delivery Instructions, Coupons & Order Processing (COD + Labelled Simulated UPI) | Pending |
-| 11 | Order Lifecycle (`READY`, Tracking, Confirmation, Reorder, Reviews & Order Support Workflow) | Pending |
-| 12 | Admin Dashboard, Marketplace Governance & Support-Ticket Resolution | Pending |
-| 13 | AI Integration, Analytics & Premium UI/UX (13A–13G) | Pending |
-| 14 | Testing, Validation, AI Evaluation & Security Review | Pending |
-| 15 | Documentation, Interview Readiness & Final Delivery | Pending |
+| 8 | Shopping Cart & Intelligent Cart Guardian (+ Phase 8R Recovery) | Completed (`3473387`; manual browser check pending) |
+| 9 | Location Intelligence, Cart Serviceability, Profile, Saved Addresses & Account Recovery (`V4` 9A–9E) | **9A Completed**; 9B–9E Next |
+| 10 | Transactional Checkout, Payment Simulation & Retry, Instructions Snapshots & Coupons | Pending |
+| 11 | Smart Kitchen Operations & Real-Time Order Intelligence (`READY`, SSE/Polling, Support, Reviews, Reorder) | Pending |
+| 12 | Marketplace Control Center, Governance, Support Resolution & Audit Trail | Pending |
+| 13 | Premium UX, AI Meal Copilot, Optimization, Personalization & Business Intelligence (`13A–13G`) | Pending |
+| 14 | Automated Testing (Backend & Frontend), Security, Monitoring, AI Evaluation & CI | Pending |
+| 15 | Recruiter README, Tech Docs, Local/Free Deployment Review & Interview Readiness | Pending |
 
 ## Seven-Day Development Schedule
 
@@ -37,11 +37,6 @@ The seven-day schedule is a development target, not a guaranteed deadline.
 ---
 
 
-## Phase 13 Controlled Subphases (Approved V5)
-- **13A:** Premium Design System (orange/cream tokens, typography, skeleton/toast/empty/error polish)
-- **13B:** Compact Ordering-Focused Restaurant Profile, Multi-Dish Photography, Public Business Contact / More Info / Get Help Link, Weekly Opening Hours, Discovery, Auth UX & Coherent Pune-first Marketplace Dataset (plus Mumbai & Bengaluru)
-- **13C:** Genuine AI Smart Meal Concierge (provider-independent abstraction, schema-validated constraints, deterministic fallback)
-- **13D:** Smart Budget Meal Builder (BigDecimal server combinations within budget & single-restaurant constraint)
-- **13E:** Explainable Recommendations grounded in verified DB inventory
-- **13F:** Database-Backed Restaurant & Admin Analytics
-- **13G:** Favorites, UI polish, and approved customer enhancements
+## Phase 9 Subphases & Phase 13 Controlled Subphases (Frozen V7.0)
+- **Phase 9 (`9A–9E`):** **9A** Non-destructive `V4` migration + entities (`customer_addresses`, `password_reset_tokens`, `users.password_updated_at`); **9B** Global delivery location selector & PIN-aware discovery; **9C** Cart PIN serviceability & incompatibility recovery; **9D** Profile & multi-address management; **9E** Secure rate-limited Forgot Password via free env SMTP + cross-session invalidation.
+- **Phase 13 (`13A–13G`):** **13A** Design System (`#F97316`/`#C2410C`/`#FFF9F4`); **13B** Compact Restaurant Profile, Public Business Contact/More Info/Get Help, Weekly Opening Hours & Pune-first Marketplace Dataset; **13C** Provider-independent Genuine AI Meal Copilot; **13D** Deterministic `BigDecimal` Meal Optimization Engine; **13E** Explainable Personalized Food Discovery; **13F** Restaurant & Admin Business Intelligence; **13G** Favorites & approved customer polish.
