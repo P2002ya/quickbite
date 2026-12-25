@@ -1,7 +1,10 @@
 package com.quickbite.repository;
 
+import com.quickbite.entity.AddressLabel;
 import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.entity.Category;
+import com.quickbite.entity.CustomerAddress;
+import com.quickbite.entity.PasswordResetToken;
 import com.quickbite.entity.Role;
 import com.quickbite.entity.User;
 
@@ -33,6 +36,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,10 +90,16 @@ class RepositoryIntegrationTests {
     private CouponRedemptionRepository couponRedemptionRepository;
 
     @Autowired
+    private CustomerAddressRepository customerAddressRepository;
+
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Test
-    void verifyAllFourteenRepositoriesAreAvailable() {
+    void verifyAllSixteenRepositoriesAreAvailable() {
 
         assertThat(userRepository).isNotNull();
         assertThat(restaurantRepository).isNotNull();
@@ -105,6 +115,8 @@ class RepositoryIntegrationTests {
         assertThat(reviewRepository).isNotNull();
         assertThat(couponRepository).isNotNull();
         assertThat(couponRedemptionRepository).isNotNull();
+        assertThat(customerAddressRepository).isNotNull();
+        assertThat(passwordResetTokenRepository).isNotNull();
     }
 
     @Test
@@ -840,4 +852,84 @@ void shouldPersistV3FavoritesReviewsCouponsAndReadyStatus() {
             new CouponRedemption(coupon, customer, order, new BigDecimal("50.00")));
     assertThat(redemption.getDiscountApplied()).isEqualByComparingTo("50.00");
 }
+
+    @Test
+    void shouldEnforceV4CustomerAddressAndPasswordResetTokenConstraints() {
+        User customer = new User(
+                "V4 Customer",
+                "v4-cust-" + UUID.randomUUID() + "@example.com",
+                "hashed-password",
+                "9876543210",
+                "Legacy Pune Street",
+                Role.CUSTOMER
+        );
+        customer.setPasswordUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
+        customer = userRepository.saveAndFlush(customer);
+
+        // Legacy address with missing PIN is stored as deliveryComplete = false
+        CustomerAddress legacyAddress = new CustomerAddress(
+                customer,
+                AddressLabel.HOME,
+                "V4 Customer",
+                "9876543210",
+                "Legacy Pune Street",
+                null,
+                true
+        );
+        legacyAddress = customerAddressRepository.saveAndFlush(legacyAddress);
+        assertThat(legacyAddress.getDeliveryComplete()).isFalse();
+
+        // Non-default WORK address with valid PIN saves alongside single default HOME
+        CustomerAddress workAddress = new CustomerAddress(
+                customer,
+                AddressLabel.WORK,
+                "V4 Customer",
+                "9876543210",
+                "Hinjewadi Phase 2, Pune",
+                "411057",
+                false
+        );
+        customerAddressRepository.saveAndFlush(workAddress);
+        assertThat(workAddress.getDeliveryComplete()).isTrue();
+
+        // Generated default_marker unique constraint rejects second default=true for the same customer
+        User sameCustomer = customer;
+        CustomerAddress secondDefault = new CustomerAddress(
+                sameCustomer,
+                AddressLabel.OTHER,
+                "V4 Customer",
+                "9876543210",
+                "Kothrud",
+                "411038",
+                true
+        );
+        assertThatThrownBy(() -> customerAddressRepository.saveAndFlush(secondDefault))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        entityManager.clear();
+
+        // Clear default and promote workAddress cleanly
+        customerAddressRepository.clearDefaultForUser(customer.getId());
+        CustomerAddress reloadedWork = customerAddressRepository.findById(workAddress.getId()).orElseThrow();
+        reloadedWork.setDefaultAddress(true);
+        customerAddressRepository.saveAndFlush(reloadedWork);
+        assertThat(customerAddressRepository.findByUser_IdAndDefaultAddressTrue(customer.getId()))
+                .isPresent()
+                .get()
+                .extracting(CustomerAddress::getId)
+                .isEqualTo(workAddress.getId());
+
+        // PasswordResetToken enforces 64-char unique SHA-256 hash and supports invalidation
+        String tokenHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
+        PasswordResetToken token = new PasswordResetToken(sameCustomer, tokenHash, nowUtc.plusMinutes(15));
+        passwordResetTokenRepository.saveAndFlush(token);
+
+        PasswordResetToken duplicateHashToken = new PasswordResetToken(sameCustomer, tokenHash, nowUtc.plusMinutes(15));
+        assertThatThrownBy(() -> passwordResetTokenRepository.saveAndFlush(duplicateHashToken))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        entityManager.clear();
+
+        int invalidated = passwordResetTokenRepository.invalidateActiveTokensForUser(customer.getId(), nowUtc);
+        assertThat(invalidated).isEqualTo(1);
+    }
 }

@@ -34,7 +34,7 @@ class QuickbiteApplicationTests {
     }
 
     @Test
-    void verifyFourteenTablesAndEntityMetamodel() {
+    void verifySixteenTablesAndEntityMetamodel() {
         Set<String> expectedTables = Set.of(
             "users",
             "restaurants",
@@ -49,7 +49,9 @@ class QuickbiteApplicationTests {
             "favorites",
             "reviews",
             "coupons",
-            "coupon_redemptions"
+            "coupon_redemptions",
+            "customer_addresses",
+            "password_reset_tokens"
         );
 
         @SuppressWarnings("unchecked")
@@ -62,7 +64,7 @@ class QuickbiteApplicationTests {
             .collect(Collectors.toSet());
 
         assertThat(actualTableSet).containsExactlyInAnyOrderElementsOf(expectedTables);
-        assertThat(entityManager.getMetamodel().getEntities()).hasSize(14);
+        assertThat(entityManager.getMetamodel().getEntities()).hasSize(16);
     }
 
     @Test
@@ -90,6 +92,8 @@ class QuickbiteApplicationTests {
             "uk_coupons_code",
             "uk_coupon_redemptions_order_id",
             "uk_coupon_redemptions_coupon_user",
+            "uk_customer_addresses_user_default",
+            "uk_password_reset_tokens_hash",
             "fk_restaurants_owner",
             "fk_restaurants_reviewed_by",
             "fk_food_items_restaurant",
@@ -112,7 +116,9 @@ class QuickbiteApplicationTests {
             "fk_reviews_order",
             "fk_coupon_redemptions_coupon",
             "fk_coupon_redemptions_user",
-            "fk_coupon_redemptions_order"
+            "fk_coupon_redemptions_order",
+            "fk_customer_addresses_user",
+            "fk_password_reset_tokens_user"
         );
     }
 }

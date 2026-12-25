@@ -1,7 +1,8 @@
 -- ============================================================================
--- QuickBite — Non-Destructive MySQL 8.0 Schema Script (10-Table Baseline)
+-- QuickBite — Non-Destructive MySQL 8.0 Schema Script (16-Table Marketplace Schema)
 -- Target Databases: quickbite_db / quickbite_test_db
 -- Safe to run repeatedly on an initialized schema (uses CREATE TABLE IF NOT EXISTS).
+-- Upgrade history for pre-existing databases: V2 (10 tables), V3 (14 tables), V4 (16 tables).
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS users (
@@ -16,6 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    password_updated_at DATETIME(6) NULL,
     CONSTRAINT pk_users PRIMARY KEY (id),
     CONSTRAINT uk_users_email UNIQUE (email),
     CONSTRAINT chk_users_pin_code CHECK (pin_code IS NULL OR pin_code REGEXP '^[1-9][0-9]{5}$')
@@ -272,4 +274,48 @@ CREATE TABLE IF NOT EXISTS coupon_redemptions (
     CONSTRAINT fk_coupon_redemptions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT fk_coupon_redemptions_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE RESTRICT,
     INDEX idx_coupon_redemptions_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS customer_addresses (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    label VARCHAR(20) NOT NULL DEFAULT 'HOME',
+    recipient_name VARCHAR(100) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    address_line VARCHAR(500) NOT NULL,
+    landmark VARCHAR(150) NULL,
+    city VARCHAR(100) NULL,
+    pin_code VARCHAR(10) NULL,
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    default_marker TINYINT GENERATED ALWAYS AS (CASE WHEN is_default = TRUE THEN 1 ELSE NULL END) STORED,
+    is_delivery_complete BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_customer_addresses PRIMARY KEY (id),
+    CONSTRAINT fk_customer_addresses_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT uk_customer_addresses_user_default UNIQUE (user_id, default_marker),
+    CONSTRAINT chk_customer_addresses_label CHECK (label IN ('HOME', 'WORK', 'OTHER')),
+    CONSTRAINT chk_customer_addresses_pin CHECK (pin_code IS NULL OR pin_code REGEXP '^[1-9][0-9]{5}$'),
+    CONSTRAINT chk_customer_addresses_complete_pin CHECK (
+        is_delivery_complete = FALSE OR (pin_code IS NOT NULL AND pin_code REGEXP '^[1-9][0-9]{5}$')
+    ),
+    INDEX idx_customer_addresses_user_id (user_id),
+    INDEX idx_customer_addresses_pin_code (pin_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    expires_at DATETIME(6) NOT NULL,
+    used_at DATETIME(6) NULL,
+    invalidated_at DATETIME(6) NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_password_reset_tokens PRIMARY KEY (id),
+    CONSTRAINT uk_password_reset_tokens_hash UNIQUE (token_hash),
+    CONSTRAINT chk_password_reset_tokens_hash_len CHECK (CHAR_LENGTH(token_hash) = 64),
+    CONSTRAINT fk_password_reset_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    INDEX idx_password_reset_tokens_user_created (user_id, created_at),
+    INDEX idx_password_reset_tokens_expires_at (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
