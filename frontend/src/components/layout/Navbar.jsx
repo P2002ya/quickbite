@@ -290,6 +290,16 @@ async function handleLogout() {
                         Dashboard
                       </NavLink>
                     </li>
+
+                    <li className="nav-item">
+                      <NavLink
+                        to="/profile"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Profile
+                      </NavLink>
+                    </li>
                   </>
                 )}
 

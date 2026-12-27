@@ -87,6 +87,9 @@ function CustomerHome() {
                 >
                   {hasLocation ? 'Change Location' : 'Set Delivery PIN'}
                 </button>
+                <Link to="/profile" className="btn qb-btn-outline btn-sm">
+                  Manage Profile &amp; Addresses
+                </Link>
                 <Link to="/meals" className="btn qb-btn-outline btn-sm">
                   Smart Meal Finder
                 </Link>

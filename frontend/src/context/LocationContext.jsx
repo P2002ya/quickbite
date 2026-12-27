@@ -83,6 +83,7 @@ export function LocationProvider({ children }) {
   const [serviceableCount, setServiceableCount] = useState(null)
   const [checkingServiceability, setCheckingServiceability] = useState(false)
   const [serviceabilityError, setServiceabilityError] = useState('')
+  const [locationNotice, setLocationNotice] = useState('')
   const [selectorOpen, setSelectorOpen] = useState(false)
 
   const locationRef = useRef(location)
@@ -149,6 +150,7 @@ export function LocationProvider({ children }) {
         addressId: null,
         source: 'MANUAL',
       }
+      setLocationNotice('')
       setLocation(nextLocation)
       locationRef.current = nextLocation
       persistManualLocation(cleanPin, cleanCity)
@@ -179,6 +181,7 @@ export function LocationProvider({ children }) {
         source: 'SAVED_ADDRESS',
       }
       clearStoredManualLocation()
+      setLocationNotice('')
       setLocation(nextLocation)
       locationRef.current = nextLocation
 
@@ -191,6 +194,7 @@ export function LocationProvider({ children }) {
   const clearLocation = useCallback(() => {
     serviceCheckVersionRef.current++
     clearStoredManualLocation()
+    setLocationNotice('')
     setLocation(EMPTY_DELIVERY_LOCATION)
     locationRef.current = EMPTY_DELIVERY_LOCATION
     setServiceableCount(null)
@@ -198,8 +202,8 @@ export function LocationProvider({ children }) {
     setCheckingServiceability(false)
   }, [])
 
-  const loadCustomerAddresses = useCallback(
-    async ({ applyDefaultIfEmpty = false } = {}) => {
+  const syncSavedAddresses = useCallback(
+    async ({ applyDefaultIfEmpty = false, editedAddress = null, deletedAddressId = null } = {}) => {
       if (!isAuthenticated || !isCustomer) {
         setSavedAddresses([])
         setAddressesError('')
@@ -220,7 +224,49 @@ export function LocationProvider({ children }) {
         const list = response?.success && Array.isArray(response.data) ? response.data : []
         setSavedAddresses(list)
 
-        if (applyDefaultIfEmpty && !locationRef.current?.pinCode) {
+        const currentLoc = locationRef.current
+        if (currentLoc?.source === 'SAVED_ADDRESS' && currentLoc.addressId) {
+          const matchingFresh = list.find((a) => a.id === currentLoc.addressId)
+          if (
+            (deletedAddressId !== null && currentLoc.addressId === deletedAddressId) ||
+            !matchingFresh
+          ) {
+            serviceCheckVersionRef.current++
+            setLocation(EMPTY_DELIVERY_LOCATION)
+            locationRef.current = EMPTY_DELIVERY_LOCATION
+            setServiceableCount(null)
+            setServiceabilityError('')
+            setLocationNotice(
+              'Your selected delivery address was deleted and is no longer available. Please choose another delivery location.'
+            )
+          } else if (
+            editedAddress?.id === currentLoc.addressId ||
+            matchingFresh.pinCode !== currentLoc.pinCode ||
+            matchingFresh.city !== currentLoc.city ||
+            matchingFresh.label !== currentLoc.label
+          ) {
+            if (matchingFresh.deliveryComplete && isValidIndianPinCode(matchingFresh.pinCode)) {
+              const refreshedLoc = {
+                pinCode: String(matchingFresh.pinCode).trim(),
+                city: matchingFresh.city ? String(matchingFresh.city).trim() : '',
+                label: matchingFresh.label || 'HOME',
+                addressId: matchingFresh.id,
+                source: 'SAVED_ADDRESS',
+              }
+              setLocation(refreshedLoc)
+              locationRef.current = refreshedLoc
+              checkPinCoverage(refreshedLoc.pinCode)
+            } else {
+              serviceCheckVersionRef.current++
+              setLocation(EMPTY_DELIVERY_LOCATION)
+              locationRef.current = EMPTY_DELIVERY_LOCATION
+              setServiceableCount(null)
+              setLocationNotice(
+                'Your selected delivery address is incomplete. Please select a valid delivery location.'
+              )
+            }
+          }
+        } else if (applyDefaultIfEmpty && !currentLoc?.pinCode) {
           const defaultComplete = list.find(
             (addr) => addr.defaultAddress && addr.deliveryComplete && isValidIndianPinCode(addr.pinCode)
           )
@@ -254,6 +300,11 @@ export function LocationProvider({ children }) {
     [checkPinCoverage, isAuthenticated, isCustomer]
   )
 
+  const loadCustomerAddresses = useCallback(
+    (opts = {}) => syncSavedAddresses(opts),
+    [syncSavedAddresses]
+  )
+
   // Verify stored PIN coverage cleanly on initial mount
   useEffect(() => {
     if (locationRef.current?.pinCode) {
@@ -272,6 +323,7 @@ export function LocationProvider({ children }) {
 
     if (userChanged && locationRef.current?.source === 'SAVED_ADDRESS') {
       serviceCheckVersionRef.current++
+      setLocationNotice('')
       setLocation(EMPTY_DELIVERY_LOCATION)
       locationRef.current = EMPTY_DELIVERY_LOCATION
       setServiceableCount(null)
@@ -280,6 +332,7 @@ export function LocationProvider({ children }) {
 
     if (!isAuthenticated || !isCustomer) {
       addressFetchVersionRef.current++
+      setLocationNotice('')
       setSavedAddresses([])
       setAddressesError('')
       setAddressesLoading(false)
@@ -305,13 +358,16 @@ export function LocationProvider({ children }) {
         serviceableCount,
         checkingServiceability,
         serviceabilityError,
+        locationNotice,
+        clearLocationNotice: () => setLocationNotice(''),
         selectorOpen,
         openSelector: () => setSelectorOpen(true),
         closeSelector: () => setSelectorOpen(false),
         applyManualLocation,
         selectSavedAddress,
         clearLocation,
-        refreshSavedAddresses: () => loadCustomerAddresses({ applyDefaultIfEmpty: false }),
+        syncSavedAddresses,
+        refreshSavedAddresses: () => syncSavedAddresses({ applyDefaultIfEmpty: false }),
       }}
     >
       {children}

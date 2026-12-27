@@ -6,6 +6,7 @@ import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
 
 import CustomerHome from '../pages/customer/CustomerHome'
+import ProfilePage from '../pages/customer/ProfilePage'
 import CartPage from '../pages/cart/CartPage'
 import AdminHome from '../pages/admin/AdminHome'
 import OwnerDashboardPage from '../pages/owner/OwnerDashboardPage'
@@ -80,6 +81,15 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['CUSTOMER']}>
             <CustomerHome />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute allowedRoles={['CUSTOMER']}>
+            <ProfilePage />
           </ProtectedRoute>
         }
       />
