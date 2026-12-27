@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useCart from '../../hooks/useCart'
+import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 
 function CustomerHome() {
   const { user } = useAuth()
   const { cart, cartCount } = useCart()
+  const { location, hasLocation, hasIncompleteDefaultAddress, openSelector } =
+    useDeliveryLocation()
 
   return (
     <main className="qb-page qb-section">
@@ -63,11 +66,27 @@ function CustomerHome() {
                 <p className="qb-text-muted mb-2">
                   <strong>Delivery Address:</strong> {user?.address || 'Add an address at checkout'}
                 </p>
+                <p className="qb-text-muted mb-2">
+                  <strong>Active Delivery Location:</strong>{' '}
+                  {hasLocation
+                    ? `PIN ${location.pinCode}${location.city ? ` (${location.city})` : ''}`
+                    : 'Not selected'}
+                  {hasIncompleteDefaultAddress && (
+                    <span className="badge text-bg-warning ms-2">Legacy PIN Needed</span>
+                  )}
+                </p>
                 <p className="qb-text-muted mb-3">
-                  <strong>Delivery PIN Code:</strong> {user?.pinCode || 'Not set'}
+                  <strong>Profile PIN Code:</strong> {user?.pinCode || 'Not set'}
                 </p>
               </div>
               <div className="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-warning btn-sm fw-semibold"
+                  onClick={openSelector}
+                >
+                  {hasLocation ? 'Change Location' : 'Set Delivery PIN'}
+                </button>
                 <Link to="/meals" className="btn qb-btn-outline btn-sm">
                   Smart Meal Finder
                 </Link>

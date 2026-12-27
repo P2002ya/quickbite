@@ -1,9 +1,11 @@
 
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { ChevronDown, MapPin } from 'lucide-react'
 
 import useAuth from '../../hooks/useAuth'
 import useCart from '../../hooks/useCart'
+import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 import { clearCsrfToken } from '../../api/csrfService'
 import Button from '../common/Button'
 import AlertMessage from '../common/AlertMessage'
@@ -23,6 +25,7 @@ function Navbar() {
   } = useAuth()
 
   const { cartCount } = useCart()
+  const { location, hasLocation, openSelector } = useDeliveryLocation()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -84,22 +87,49 @@ async function handleLogout() {
         ? '/customer'
         : '/'
 
+  const showLocationButton = !isOwner && !isAdmin
+
   return (
     <header className="bg-white border-bottom shadow-sm">
       <nav
         className="navbar navbar-expand-lg"
         aria-label="Main navigation"
       >
-        <div className="container py-2">
+        <div className="container py-2 gap-2">
 
           {/* QuickBite brand */}
           <Link
             to={brandDestination}
-            className="navbar-brand qb-brand text-decoration-none"
+            className="navbar-brand qb-brand text-decoration-none me-2"
             onClick={closeMenu}
           >
             Quick<span className="qb-brand-accent">Bite</span>
           </Link>
+
+          {/* Global delivery location trigger for guests and customers */}
+          {showLocationButton && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-warning text-dark d-inline-flex align-items-center gap-1 rounded-pill px-3 py-1 me-auto"
+              onClick={() => {
+                closeMenu()
+                openSelector()
+              }}
+              aria-label={
+                hasLocation
+                  ? `Delivery location PIN ${location.pinCode}. Change location`
+                  : 'Set delivery PIN location'
+              }
+            >
+              <MapPin size={15} className="qb-text-primary flex-shrink-0" aria-hidden="true" />
+              <span className="small fw-semibold text-truncate" style={{ maxWidth: '175px' }}>
+                {hasLocation
+                  ? `${location.city ? `${location.city} · ` : 'PIN '}${location.pinCode}`
+                  : 'Set Delivery PIN'}
+              </span>
+              <ChevronDown size={14} className="text-muted flex-shrink-0" aria-hidden="true" />
+            </button>
+          )}
 
           {/* Mobile navigation toggle */}
           <button

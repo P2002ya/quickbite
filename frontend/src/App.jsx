@@ -4,6 +4,7 @@ import Footer from './components/layout/Footer'
 import ToastBanner from './components/common/ToastBanner'
 import CartConflictModal from './components/cart/CartConflictModal'
 import FloatingCartBar, { shouldShowFloatingCart } from './components/cart/FloatingCartBar'
+import LocationSelectorModal from './components/location/LocationSelectorModal'
 import AppRoutes from './routes/AppRoutes'
 import useAuth from './hooks/useAuth'
 import useCart from './hooks/useCart'
@@ -25,6 +26,7 @@ function App() {
       </div>
 
       <FloatingCartBar />
+      <LocationSelectorModal />
       <CartConflictModal />
       <Footer />
 

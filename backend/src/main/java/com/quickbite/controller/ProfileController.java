@@ -1,6 +1,7 @@
 package com.quickbite.controller;
 
 import com.quickbite.dto.user.ChangePasswordRequest;
+import com.quickbite.dto.user.SavedAddressResponse;
 import com.quickbite.dto.user.UpdateProfileRequest;
 import com.quickbite.dto.user.UserResponse;
 import com.quickbite.response.ApiResponse;
@@ -13,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * CUSTOMER-only profile, default delivery address, and password management endpoints.
@@ -36,6 +39,17 @@ public class ProfileController {
                         "Profile retrieved successfully",
                         HttpStatus.OK.value(),
                         profileService.getCustomerProfile(authentication.getName())
+                )
+        );
+    }
+
+    @GetMapping("/addresses")
+    public ResponseEntity<ApiResponse<List<SavedAddressResponse>>> getAddresses(Authentication authentication) {
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Saved addresses retrieved successfully",
+                        HttpStatus.OK.value(),
+                        profileService.getCustomerAddresses(authentication.getName())
                 )
         );
     }

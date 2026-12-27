@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -10,20 +10,30 @@ import {
   Utensils,
 } from 'lucide-react'
 
+import AlertMessage from '../components/common/AlertMessage'
 import FoodItemCard from '../components/food/FoodItemCard'
 import RestaurantCard from '../components/restaurant/RestaurantCard'
 import SkeletonCard from '../components/common/SkeletonCard'
 
 import { getActiveCategories } from '../api/categoryApi'
 import { searchFoodItems } from '../api/foodItemApi'
-import { getOpenRestaurants } from '../api/restaurantApi'
+import { getOpenRestaurants, searchRestaurants } from '../api/restaurantApi'
 import useAuth from '../hooks/useAuth'
+import useDeliveryLocation from '../hooks/useDeliveryLocation'
 
 function Home() {
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
+  const {
+    location,
+    hasLocation,
+    openSelector,
+    applyManualLocation,
+    clearLocation,
+  } = useDeliveryLocation()
 
-  const [pinCode, setPinCode] = useState('')
+  const activePin = location?.pinCode || ''
+  const [pinCode, setPinCode] = useState(activePin)
   const [query, setQuery] = useState('')
   const [pinError, setPinError] = useState('')
 
@@ -31,32 +41,61 @@ function Home() {
   const [restaurants, setRestaurants] = useState([])
   const [meals, setMeals] = useState([])
   const [loadingData, setLoadingData] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const loadVersionRef = useRef(0)
+
+  useEffect(() => {
+    setPinCode(activePin)
+  }, [activePin])
 
   useEffect(() => {
     let active = true
+    const currentVersion = ++loadVersionRef.current
 
     async function loadMarketplacePreview() {
       setLoadingData(true)
+      setLoadError('')
       try {
+        const restPromise = activePin
+          ? searchRestaurants({ pinCode: activePin })
+          : getOpenRestaurants()
+        const mealPromise = activePin
+          ? searchFoodItems({ pinCode: activePin })
+          : searchFoodItems()
+
         const [catRes, restRes, mealRes] = await Promise.all([
           getActiveCategories().catch(() => null),
-          getOpenRestaurants().catch(() => null),
-          searchFoodItems().catch(() => null),
+          restPromise,
+          mealPromise,
         ])
 
-        if (!active) return
+        if (!active || currentVersion !== loadVersionRef.current) return
 
         if (catRes?.success && Array.isArray(catRes.data)) {
           setCategories(catRes.data)
         }
         if (restRes?.success && Array.isArray(restRes.data)) {
           setRestaurants(restRes.data.slice(0, 6))
+        } else {
+          setRestaurants([])
         }
         if (mealRes?.success && Array.isArray(mealRes.data)) {
           setMeals(mealRes.data.slice(0, 6))
+        } else {
+          setMeals([])
         }
+      } catch (err) {
+        if (!active || currentVersion !== loadVersionRef.current) return
+        setRestaurants([])
+        setMeals([])
+        setLoadError(
+          err.response?.data?.message ||
+            'Unable to load restaurants and meals right now. Please try again.'
+        )
       } finally {
-        if (active) setLoadingData(false)
+        if (active && currentVersion === loadVersionRef.current) {
+          setLoadingData(false)
+        }
       }
     }
 
@@ -64,7 +103,7 @@ function Home() {
     return () => {
       active = false
     }
-  }, [])
+  }, [activePin])
 
   const dashboardPath =
     user?.role === 'ADMIN'
@@ -75,7 +114,7 @@ function Home() {
           ? '/customer'
           : null
 
-  function handleHeroSearch(event) {
+  async function handleHeroSearch(event) {
     event.preventDefault()
     const cleanPin = pinCode.trim()
     if (cleanPin && !/^[1-9][0-9]{5}$/.test(cleanPin)) {
@@ -83,6 +122,10 @@ function Home() {
       return
     }
     setPinError('')
+
+    if (cleanPin && cleanPin !== activePin) {
+      await applyManualLocation({ pinCode: cleanPin })
+    }
 
     const params = new URLSearchParams()
     if (query.trim()) params.set('query', query.trim())
@@ -228,12 +271,64 @@ function Home() {
         </div>
       </section>
 
+      {/* Active Delivery Location Bar */}
+      <section className="container pt-4">
+        <div className="qb-card py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2 small">
+            <MapPin size={17} className="qb-text-primary flex-shrink-0" aria-hidden="true" />
+            {hasLocation ? (
+              <span>
+                Showing kitchens and meals serving{' '}
+                <strong>
+                  {location.city ? `${location.city} · ` : ''}PIN {activePin}
+                </strong>
+                {location.source === 'SAVED_ADDRESS' && location.label
+                  ? ` (${location.label})`
+                  : ''}
+              </span>
+            ) : (
+              <span className="qb-text-muted">
+                No delivery PIN selected — showing all open marketplace restaurants across cities.
+              </span>
+            )}
+          </div>
+
+          <div className="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-warning fw-semibold"
+              onClick={openSelector}
+            >
+              {hasLocation ? 'Change Location' : 'Set Delivery PIN'}
+            </button>
+            {hasLocation && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={clearLocation}
+              >
+                View All Areas
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {loadError && (
+        <section className="container pt-3">
+          <AlertMessage type="error" message={loadError} />
+        </section>
+      )}
+
       {/* Food Categories strip */}
       {categories.length > 0 && (
-        <section className="container pt-5 pb-3" aria-label="Browse food categories">
+        <section className="container pt-4 pb-3" aria-label="Browse food categories">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 className="h4 mb-0">Explore by Category</h2>
-            <Link to="/meals" className="small fw-semibold">
+            <Link
+              to={activePin ? `/meals?pinCode=${activePin}` : '/meals'}
+              className="small fw-semibold"
+            >
               View all dishes →
             </Link>
           </div>
@@ -242,7 +337,11 @@ function Home() {
             {categories.map((cat) => (
               <Link
                 key={cat.id}
-                to={`/meals?categoryId=${cat.id}`}
+                to={
+                  activePin
+                    ? `/meals?categoryId=${cat.id}&pinCode=${activePin}`
+                    : `/meals?categoryId=${cat.id}`
+                }
                 className="qb-category-pill"
               >
                 <Utensils size={15} className="qb-text-primary" aria-hidden="true" />
@@ -258,7 +357,9 @@ function Home() {
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
           <div>
             <p className="qb-text-primary fw-bold small mb-1">PARTNER KITCHENS</p>
-            <h2 className="h3 mb-0">Open Restaurants Nearby</h2>
+            <h2 className="h3 mb-0">
+              {hasLocation ? `Restaurants Delivering to ${activePin}` : 'Open Restaurants Nearby'}
+            </h2>
           </div>
           <Link to="/restaurants" className="qb-btn qb-btn-outline btn-sm">
             All Restaurants
@@ -269,9 +370,34 @@ function Home() {
           <SkeletonCard count={3} />
         ) : restaurants.length === 0 ? (
           <div className="qb-card text-center py-4">
-            <p className="qb-text-muted mb-0">
-              No open restaurants are available right now. Check back shortly.
+            <p className="fw-semibold mb-1">
+              {hasLocation
+                ? `No open restaurants currently deliver to PIN ${activePin}`
+                : 'No open restaurants are available right now.'}
             </p>
+            <p className="qb-text-muted small mb-3">
+              {hasLocation
+                ? 'Try changing your delivery PIN code or browse all marketplace areas.'
+                : 'Check back shortly as partner kitchens open.'}
+            </p>
+            {hasLocation && (
+              <div className="d-flex flex-wrap justify-content-center gap-2">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-warning fw-semibold"
+                  onClick={openSelector}
+                >
+                  Change PIN Code
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={clearLocation}
+                >
+                  View All Areas
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">

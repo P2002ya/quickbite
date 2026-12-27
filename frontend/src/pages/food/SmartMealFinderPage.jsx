@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { MapPin } from 'lucide-react'
 
 import AlertMessage from '../../components/common/AlertMessage'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
@@ -8,6 +9,7 @@ import FoodItemCard from '../../components/food/FoodItemCard'
 import { getActiveCategories } from '../../api/categoryApi'
 import { searchFoodItems } from '../../api/foodItemApi'
 import useCart from '../../hooks/useCart'
+import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 
 const initialFilters = {
   query: '',
@@ -27,13 +29,16 @@ const budgetPresets = [
 function SmartMealFinderPage() {
   const [searchParams] = useSearchParams()
   const { cartCount } = useCart()
+  const { location, hasLocation, openSelector, clearLocation } = useDeliveryLocation()
+  const activeGlobalPin = location?.pinCode || ''
+  const initialPin = searchParams.get('pinCode') || activeGlobalPin
 
   const seededInitial = {
     query: searchParams.get('query') || '',
     categoryId: searchParams.get('categoryId') || '',
     vegetarian: searchParams.get('vegetarian') || '',
     maxPrice: searchParams.get('maxPrice') || '',
-    pinCode: searchParams.get('pinCode') || '',
+    pinCode: initialPin,
   }
 
   const [categories, setCategories] = useState([])
@@ -43,6 +48,16 @@ function SmartMealFinderPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshCount, setRefreshCount] = useState(0)
+  const requestVersionRef = useRef(0)
+  const prevGlobalPinRef = useRef(activeGlobalPin)
+
+  useEffect(() => {
+    if (prevGlobalPinRef.current !== activeGlobalPin) {
+      prevGlobalPinRef.current = activeGlobalPin
+      setFilters((prev) => ({ ...prev, pinCode: activeGlobalPin }))
+      setAppliedFilters((prev) => ({ ...prev, pinCode: activeGlobalPin }))
+    }
+  }, [activeGlobalPin])
 
   useEffect(() => {
     let active = true
@@ -60,6 +75,7 @@ function SmartMealFinderPage() {
 
   useEffect(() => {
     let active = true
+    const currentVersion = ++requestVersionRef.current
 
     async function loadMeals() {
       setLoading(true)
@@ -70,11 +86,11 @@ function SmartMealFinderPage() {
         if (!res?.success || !Array.isArray(res.data)) {
           throw new Error('Unable to load meal results.')
         }
-        if (active) {
+        if (active && currentVersion === requestVersionRef.current) {
           setItems(res.data)
         }
       } catch (err) {
-        if (active) {
+        if (active && currentVersion === requestVersionRef.current) {
           setItems([])
           setError(
             err.response?.data?.message ||
@@ -83,7 +99,7 @@ function SmartMealFinderPage() {
           )
         }
       } finally {
-        if (active) {
+        if (active && currentVersion === requestVersionRef.current) {
           setLoading(false)
         }
       }
@@ -129,6 +145,7 @@ function SmartMealFinderPage() {
   }
 
   function handleReset() {
+    clearLocation()
     setFilters(initialFilters)
     setAppliedFilters(initialFilters)
     setError('')
@@ -146,6 +163,29 @@ function SmartMealFinderPage() {
           <p className="qb-text-muted mb-0">
             Local flavours. Smarter choices. Filter dishes across open QuickBite partner kitchens.
           </p>
+        </div>
+
+        <div className="qb-card py-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2 small">
+            <MapPin size={16} className="qb-text-primary flex-shrink-0" aria-hidden="true" />
+            {hasLocation ? (
+              <span>
+                Filtering available dishes serving <strong>PIN {activeGlobalPin}</strong>
+                {location.city ? ` (${location.city})` : ''}.
+              </span>
+            ) : (
+              <span className="qb-text-muted">
+                No global PIN selected — set a delivery PIN to view meals deliverable to your area.
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-warning text-dark fw-semibold"
+            onClick={openSelector}
+          >
+            {hasLocation ? 'Change Location' : 'Set Delivery PIN'}
+          </button>
         </div>
 
         <form onSubmit={handleSearch} className="qb-card mb-4" aria-label="Smart Meal Finder filters">
@@ -291,17 +331,34 @@ function SmartMealFinderPage() {
 
         {!loading && !error && items.length === 0 && (
           <div className="qb-card text-center py-5">
-            <h2 className="h5">No matching meals found</h2>
+            <h2 className="h5">
+              {appliedFilters.pinCode
+                ? `No matching dishes deliver to PIN ${appliedFilters.pinCode}`
+                : 'No matching meals found'}
+            </h2>
             <p className="qb-text-muted mb-3">
-              Try increasing your budget, switching category, or clearing the PIN code filter.
+              {appliedFilters.pinCode
+                ? 'No available dishes match your filters for that delivery PIN code.'
+                : 'Try increasing your budget, switching category, or clearing the PIN code filter.'}
             </p>
-            <button
-              type="button"
-              className="qb-btn qb-btn-outline mx-auto"
-              onClick={handleReset}
-            >
-              Show All Available Meals
-            </button>
+            <div className="d-flex flex-wrap justify-content-center gap-2">
+              {appliedFilters.pinCode && (
+                <button
+                  type="button"
+                  className="btn btn-warning fw-semibold"
+                  onClick={openSelector}
+                >
+                  Change PIN Code
+                </button>
+              )}
+              <button
+                type="button"
+                className="qb-btn qb-btn-outline"
+                onClick={handleReset}
+              >
+                Show All Available Meals
+              </button>
+            </div>
           </div>
         )}
 

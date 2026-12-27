@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import AlertMessage from '../../components/common/AlertMessage'
 import Button from '../../components/common/Button'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import { checkRestaurantServiceability } from '../../api/restaurantApi'
 import useCart from '../../hooks/useCart'
+import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 import { getFallbackFoodImage, getFoodItemImage } from '../../utils/foodImages'
 
 function formatMoney(value) {
@@ -25,6 +27,10 @@ function CartPage() {
   } = useCart()
 
   const [confirmingClear, setConfirmingClear] = useState(false)
+  const { location, hasLocation, openSelector } = useDeliveryLocation()
+  const activePin = location?.pinCode || ''
+  const [pinCompatible, setPinCompatible] = useState(true)
+  const pinCheckSeqRef = useRef(0)
 
   useEffect(() => {
     validateCartWithGuardian()
@@ -35,6 +41,29 @@ function CartPage() {
       setConfirmingClear(false)
     }
   }, [cart?.empty])
+
+  useEffect(() => {
+    const seq = ++pinCheckSeqRef.current
+    if (cart?.empty || !cart?.restaurantId || !activePin) {
+      setPinCompatible(true)
+      return
+    }
+    let active = true
+    checkRestaurantServiceability(cart.restaurantId, activePin)
+      .then((res) => {
+        if (active && seq === pinCheckSeqRef.current && res?.success && res.data) {
+          setPinCompatible(Boolean(res.data.serviceable))
+        }
+      })
+      .catch(() => {
+        if (active && seq === pinCheckSeqRef.current) {
+          setPinCompatible(true)
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [cart?.empty, cart?.restaurantId, activePin])
 
   function handleImageError(event) {
     const img = event.currentTarget
@@ -144,6 +173,24 @@ function CartPage() {
                       <li key={idx}>{warning}</li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {hasLocation && !pinCompatible && (
+                <div className="alert alert-info rounded-4 border-info-subtle mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                  <div className="small">
+                    <strong>Location compatibility notice:</strong>{' '}
+                    {cart.restaurantName} does not deliver to your selected PIN{' '}
+                    <strong>{activePin}</strong>. Your cart items are preserved safely — switch your
+                    delivery location back or browse serviceable kitchens before ordering.
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-warning fw-semibold flex-shrink-0"
+                    onClick={openSelector}
+                  >
+                    Change Location
+                  </button>
                 </div>
               )}
 

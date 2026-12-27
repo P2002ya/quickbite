@@ -1,8 +1,10 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { MapPin } from 'lucide-react'
 
 import RestaurantCard from '../../components/restaurant/RestaurantCard'
 import SkeletonCard from '../../components/common/SkeletonCard'
+import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 
 import {
   getOpenRestaurants,
@@ -17,18 +19,33 @@ const emptyFilters = {
 }
 
 function RestaurantListPage() {
+  const { location, hasLocation, openSelector, clearLocation } = useDeliveryLocation()
+  const activeGlobalPin = location?.pinCode || ''
+
   const [restaurants, setRestaurants] = useState([])
-  const [filters, setFilters] = useState(emptyFilters)
-  const [appliedFilters, setAppliedFilters] =
-    useState(emptyFilters)
+  const [filters, setFilters] = useState(() => ({
+    ...emptyFilters,
+    pinCode: activeGlobalPin,
+  }))
+  const [appliedFilters, setAppliedFilters] = useState(() => ({
+    ...emptyFilters,
+    pinCode: activeGlobalPin,
+  }))
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshCount, setRefreshCount] = useState(0)
+  const requestVersionRef = useRef(0)
+
+  useEffect(() => {
+    setFilters((prev) => ({ ...prev, pinCode: activeGlobalPin }))
+    setAppliedFilters((prev) => ({ ...prev, pinCode: activeGlobalPin }))
+  }, [activeGlobalPin])
 
   // Load restaurant data from Spring Boot.
   useEffect(() => {
     let active = true
+    const currentVersion = ++requestVersionRef.current
 
     async function loadRestaurants() {
       setLoading(true)
@@ -50,11 +67,11 @@ function RestaurantListPage() {
           )
         }
 
-        if (active) {
+        if (active && currentVersion === requestVersionRef.current) {
           setRestaurants(response.data)
         }
       } catch (err) {
-        if (active) {
+        if (active && currentVersion === requestVersionRef.current) {
           setRestaurants([])
 
           setError(
@@ -64,7 +81,7 @@ function RestaurantListPage() {
           )
         }
       } finally {
-        if (active) {
+        if (active && currentVersion === requestVersionRef.current) {
           setLoading(false)
         }
       }
@@ -89,17 +106,26 @@ function RestaurantListPage() {
   function handleSearch(event) {
     event.preventDefault()
 
+    const cleanPin = filters.pinCode.trim()
+    if (cleanPin && !/^[1-9][0-9]{5}$/.test(cleanPin)) {
+      setError('Enter a valid 6-digit Indian PIN code (e.g. 411004).')
+      return
+    }
+
+    setError('')
     setAppliedFilters({
       name: filters.name.trim(),
       city: filters.city.trim(),
       cuisineType: filters.cuisineType.trim(),
-      pinCode: filters.pinCode.trim(),
+      pinCode: cleanPin,
     })
   }
 
   function handleClear() {
+    clearLocation()
     setFilters({ ...emptyFilters })
     setAppliedFilters({ ...emptyFilters })
+    setError('')
     setRefreshCount((count) => count + 1)
   }
 
@@ -124,9 +150,34 @@ function RestaurantListPage() {
           </h1>
 
           <p className="qb-text-muted fs-5">
-            Find delicious food from restaurants
-            around your city.
+            {hasLocation
+              ? `Showing partner kitchens delivering to PIN ${activeGlobalPin}${location.city ? ` (${location.city})` : ''}.`
+              : 'Browse open kitchens across all areas, or set a delivery PIN for local coverage.'}
           </p>
+        </div>
+      </section>
+
+      <section className="container pb-3">
+        <div className="qb-card py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2 small">
+            <MapPin size={16} className="qb-text-primary flex-shrink-0" aria-hidden="true" />
+            {hasLocation ? (
+              <span>
+                Active delivery filter: <strong>PIN {activeGlobalPin}</strong>
+              </span>
+            ) : (
+              <span className="qb-text-muted">
+                No global PIN set — displaying restaurants from all cities.
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-warning text-dark fw-semibold"
+            onClick={openSelector}
+          >
+            {hasLocation ? 'Change Location' : 'Set Delivery PIN'}
+          </button>
         </div>
       </section>
 
@@ -291,21 +342,33 @@ function RestaurantListPage() {
             <div className="qb-card text-center py-5">
 
               <h3 className="h5">
-                No restaurants found
+                {appliedFilters.pinCode
+                  ? `No open restaurants deliver to PIN ${appliedFilters.pinCode}`
+                  : 'No restaurants found'}
               </h3>
 
               <p className="qb-text-muted">
-                Try changing your search filters
-                or check again later.
+                {appliedFilters.pinCode
+                  ? 'No active, approved open kitchen currently covers that PIN code with your selected filters.'
+                  : 'Try changing your search filters or check again later.'}
               </p>
 
-              <button
-                type="button"
-                className="qb-btn qb-btn-outline mx-auto"
-                onClick={handleClear}
-              >
-                Show All Restaurants
-              </button>
+              <div className="d-flex flex-wrap justify-content-center gap-2">
+                <button
+                  type="button"
+                  className="btn btn-warning fw-semibold"
+                  onClick={openSelector}
+                >
+                  Change Delivery PIN
+                </button>
+                <button
+                  type="button"
+                  className="qb-btn qb-btn-outline"
+                  onClick={handleClear}
+                >
+                  Show All Restaurants
+                </button>
+              </div>
             </div>
           )}
 

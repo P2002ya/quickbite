@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AlertTriangle, CheckCircle2, MapPin } from 'lucide-react'
 
 import FoodItemCard from '../../components/food/FoodItemCard'
 import { getRestaurantImage } from '../../components/restaurant/RestaurantCard'
 import useCart from '../../hooks/useCart'
+import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 
 import {
   checkRestaurantServiceability,
@@ -28,12 +30,18 @@ function isValidDisplayPhone(value) {
 function RestaurantDetailsPage() {
   const { id } = useParams()
   const { cartCount } = useCart()
+  const { location, hasLocation, openSelector } = useDeliveryLocation()
+  const activeGlobalPin = location?.pinCode || ''
 
   const [restaurant, setRestaurant] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
+
+  const [globalPinStatus, setGlobalPinStatus] = useState(null)
+  const [globalPinChecking, setGlobalPinChecking] = useState(false)
+  const globalPinSeqRef = useRef(0)
 
   // Menu & filters
   const [menuCategories, setMenuCategories] = useState([])
@@ -158,6 +166,38 @@ function RestaurantDetailsPage() {
       active = false
     }
   }, [id, restaurant, menuFilters])
+
+  useEffect(() => {
+    const seq = ++globalPinSeqRef.current
+    if (!restaurant?.id || !activeGlobalPin) {
+      setGlobalPinStatus(null)
+      setGlobalPinChecking(false)
+      return
+    }
+
+    let active = true
+    setGlobalPinChecking(true)
+    checkRestaurantServiceability(restaurant.id, activeGlobalPin)
+      .then((res) => {
+        if (active && seq === globalPinSeqRef.current && res?.success) {
+          setGlobalPinStatus(res.data)
+        }
+      })
+      .catch(() => {
+        if (active && seq === globalPinSeqRef.current) {
+          setGlobalPinStatus(null)
+        }
+      })
+      .finally(() => {
+        if (active && seq === globalPinSeqRef.current) {
+          setGlobalPinChecking(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [restaurant?.id, activeGlobalPin])
 
   async function handlePinCheck(event) {
     event.preventDefault()
@@ -338,6 +378,57 @@ function RestaurantDetailsPage() {
                   'Discover delicious food from this restaurant.'}
               </p>
             </section>
+
+            {hasLocation && (
+              <section className="mb-4" aria-label="Selected delivery location compatibility">
+                {globalPinChecking ? (
+                  <div className="alert alert-light border small d-flex align-items-center gap-2">
+                    <MapPin size={16} className="qb-text-primary" aria-hidden="true" />
+                    <span>Checking delivery coverage for PIN {activeGlobalPin}...</span>
+                  </div>
+                ) : globalPinStatus?.serviceable ? (
+                  <div className="alert alert-success small d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div className="d-flex align-items-center gap-2">
+                      <CheckCircle2 size={17} aria-hidden="true" />
+                      <span>
+                        Delivers to your selected location: <strong>PIN {activeGlobalPin}</strong>
+                        {globalPinStatus.areaName ? ` (${globalPinStatus.areaName})` : ''}.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-success"
+                      onClick={openSelector}
+                    >
+                      Change PIN
+                    </button>
+                  </div>
+                ) : globalPinStatus && !globalPinStatus.serviceable ? (
+                  <div className="alert alert-warning small d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                    <div className="d-flex align-items-start gap-2">
+                      <AlertTriangle size={18} className="flex-shrink-0 mt-1" aria-hidden="true" />
+                      <span>
+                        <strong>Not deliverable to PIN {activeGlobalPin}:</strong> {name} does not
+                        serve your selected delivery PIN. Switch location or explore kitchens
+                        delivering to {activeGlobalPin}.
+                      </span>
+                    </div>
+                    <div className="d-flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-warning fw-semibold"
+                        onClick={openSelector}
+                      >
+                        Change Location
+                      </button>
+                      <Link to="/restaurants" className="btn btn-sm btn-outline-dark">
+                        Serviceable Kitchens
+                      </Link>
+                    </div>
+                  </div>
+                ) : null}
+              </section>
+            )}
 
             <section className="mb-4">
               <div className="row g-3">
