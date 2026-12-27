@@ -601,7 +601,14 @@ function RestaurantDetailsPage() {
                 <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
                   {menuItems.map((item) => (
                     <div className="col" key={item.id}>
-                      <FoodItemCard item={item} />
+                      <FoodItemCard
+                        item={item}
+                        deliveryBlockedReason={
+                          hasLocation && !globalPinChecking && globalPinStatus && !globalPinStatus.serviceable
+                            ? `${name} does not deliver to PIN ${activeGlobalPin}.`
+                            : ''
+                        }
+                      />
                     </div>
                   ))}
                 </div>

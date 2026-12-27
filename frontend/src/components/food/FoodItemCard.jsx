@@ -7,7 +7,7 @@ import useCart from '../../hooks/useCart'
 import { isSafeInternalPath, savePendingCartIntent } from '../../context/CartContext'
 import { getFallbackFoodImage, getFoodItemImage } from '../../utils/foodImages'
 
-function FoodItemCard({ item, showRestaurantLink = false }) {
+function FoodItemCard({ item, showRestaurantLink = false, deliveryBlockedReason = '' }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isAuthenticated, isCustomer } = useAuth()
@@ -19,6 +19,7 @@ function FoodItemCard({ item, showRestaurantLink = false }) {
   const imageSrc = getFoodItemImage(item)
   const priceFormatted = `₹${Number(item.price || 0).toFixed(2)}`
   const isAvailable = item.available === true
+  const isDeliveryBlocked = Boolean(deliveryBlockedReason)
   const existingCartItem = (cart?.items || []).find(
     (ci) => ci.foodItemId === item.id
   )
@@ -32,7 +33,7 @@ function FoodItemCard({ item, showRestaurantLink = false }) {
   }
 
   async function handleAddToCart() {
-    if (!isAvailable || busy || mutating) return
+    if (!isAvailable || isDeliveryBlocked || busy || mutating) return
 
     if (!isAuthenticated) {
       const currentTarget = `${location.pathname}${location.search}`
@@ -77,7 +78,7 @@ function FoodItemCard({ item, showRestaurantLink = false }) {
   }
 
   async function handleIncrement() {
-    if (!existingCartItem || busy || mutating || existingCartItem.quantity >= 20) return
+    if (!existingCartItem || isDeliveryBlocked || busy || mutating || existingCartItem.quantity >= 20) return
     setBusy(true)
     try {
       await updateQuantity(existingCartItem.id, existingCartItem.quantity + 1)
@@ -146,16 +147,19 @@ function FoodItemCard({ item, showRestaurantLink = false }) {
             <button
               type="button"
               className="qb-btn qb-btn-primary btn-sm w-100"
-              disabled={!isAvailable}
+              disabled={!isAvailable || isDeliveryBlocked}
+              title={isDeliveryBlocked ? deliveryBlockedReason : undefined}
               onClick={handleAddToCart}
             >
-              {isAvailable ? (
+              {!isAvailable ? (
+                'Currently Unavailable'
+              ) : isDeliveryBlocked ? (
+                'Outside Delivery Area'
+              ) : (
                 <>
                   <Plus size={16} aria-hidden="true" />
                   <span>Add</span>
                 </>
-              ) : (
-                'Currently Unavailable'
               )}
             </button>
           ) : isCustomer ? (
@@ -177,7 +181,8 @@ function FoodItemCard({ item, showRestaurantLink = false }) {
                   type="button"
                   className="btn btn-sm p-1 text-dark"
                   aria-label={`Increase quantity for ${item.name}`}
-                  disabled={busy || mutating || existingCartItem.quantity >= 20}
+                  disabled={busy || mutating || isDeliveryBlocked || existingCartItem.quantity >= 20}
+                  title={isDeliveryBlocked ? deliveryBlockedReason : undefined}
                   onClick={handleIncrement}
                 >
                   <Plus size={16} />
@@ -187,11 +192,14 @@ function FoodItemCard({ item, showRestaurantLink = false }) {
               <button
                 type="button"
                 className="qb-btn qb-btn-primary btn-sm w-100"
-                disabled={!isAvailable || busy || mutating}
+                disabled={!isAvailable || isDeliveryBlocked || busy || mutating}
+                title={isDeliveryBlocked ? deliveryBlockedReason : undefined}
                 onClick={handleAddToCart}
               >
                 {!isAvailable ? (
                   'Currently Unavailable'
+                ) : isDeliveryBlocked ? (
+                  'Outside Delivery Area'
                 ) : busy ? (
                   'Adding...'
                 ) : (

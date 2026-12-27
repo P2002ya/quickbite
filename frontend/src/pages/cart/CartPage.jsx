@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AlertTriangle, MapPin, RefreshCw } from 'lucide-react'
 
-import AlertMessage from '../../components/common/AlertMessage'
 import Button from '../../components/common/Button'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
-import { checkRestaurantServiceability } from '../../api/restaurantApi'
 import useCart from '../../hooks/useCart'
 import useDeliveryLocation from '../../hooks/useDeliveryLocation'
 import { getFallbackFoodImage, getFoodItemImage } from '../../utils/foodImages'
@@ -19,7 +18,9 @@ function CartPage() {
     loading,
     mutating,
     suggestions,
+    locationAlternatives,
     validateCartWithGuardian,
+    addItem,
     updateQuantity,
     removeItem,
     replaceUnavailableItem,
@@ -29,41 +30,12 @@ function CartPage() {
   const [confirmingClear, setConfirmingClear] = useState(false)
   const { location, hasLocation, openSelector } = useDeliveryLocation()
   const activePin = location?.pinCode || ''
-  const [pinCompatible, setPinCompatible] = useState(true)
-  const pinCheckSeqRef = useRef(0)
-
-  useEffect(() => {
-    validateCartWithGuardian()
-  }, [validateCartWithGuardian])
 
   useEffect(() => {
     if (cart?.empty) {
       setConfirmingClear(false)
     }
   }, [cart?.empty])
-
-  useEffect(() => {
-    const seq = ++pinCheckSeqRef.current
-    if (cart?.empty || !cart?.restaurantId || !activePin) {
-      setPinCompatible(true)
-      return
-    }
-    let active = true
-    checkRestaurantServiceability(cart.restaurantId, activePin)
-      .then((res) => {
-        if (active && seq === pinCheckSeqRef.current && res?.success && res.data) {
-          setPinCompatible(Boolean(res.data.serviceable))
-        }
-      })
-      .catch(() => {
-        if (active && seq === pinCheckSeqRef.current) {
-          setPinCompatible(true)
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [cart?.empty, cart?.restaurantId, activePin])
 
   function handleImageError(event) {
     const img = event.currentTarget
@@ -80,6 +52,8 @@ function CartPage() {
 
   const items = Array.isArray(cart?.items) ? cart.items : []
   const warnings = Array.isArray(cart?.warnings) ? cart.warnings : []
+  const locationMissing = !cart?.empty && (!hasLocation || !cart?.deliveryPinCode)
+  const locationBlocked = Boolean(!cart?.empty && hasLocation && cart?.deliveryPinCode && !cart?.locationServiceable)
 
   return (
     <main className="qb-page qb-section">
@@ -176,21 +150,102 @@ function CartPage() {
                 </div>
               )}
 
-              {hasLocation && !pinCompatible && (
-                <div className="alert alert-info rounded-4 border-info-subtle mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
-                  <div className="small">
-                    <strong>Location compatibility notice:</strong>{' '}
-                    {cart.restaurantName} does not deliver to your selected PIN{' '}
-                    <strong>{activePin}</strong>. Your cart items are preserved safely — switch your
-                    delivery location back or browse serviceable kitchens before ordering.
+              {locationMissing && (
+                <div className="alert alert-warning rounded-4 border-warning-subtle mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                  <div className="small d-flex align-items-start gap-2">
+                    <MapPin size={17} className="flex-shrink-0 mt-1" aria-hidden="true" />
+                    <span>
+                      <strong>Delivery location required:</strong> Set your 6-digit delivery PIN code
+                      so Cart Guardian can verify whether {cart.restaurantName} delivers to you. You can
+                      still reduce quantities, remove dishes, or clear your cart.
+                    </span>
                   </div>
                   <button
                     type="button"
                     className="btn btn-sm btn-warning fw-semibold flex-shrink-0"
                     onClick={openSelector}
                   >
-                    Change Location
+                    Set Delivery PIN
                   </button>
+                </div>
+              )}
+
+              {locationBlocked && (
+                <div className="alert alert-danger rounded-4 border-danger-subtle mb-4" role="alert">
+                  <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                    <div className="small d-flex align-items-start gap-2">
+                      <AlertTriangle size={18} className="flex-shrink-0 mt-1" aria-hidden="true" />
+                      <div>
+                        <strong>Location Conflict — Checkout Unavailable:</strong>{' '}
+                        {cart.restaurantName} does not deliver to PIN{' '}
+                        <strong>{cart.deliveryPinCode}</strong>. Your {cart.itemCount} cart item(s) are
+                        safely preserved. Quantity increases are blocked while incompatible.
+                      </div>
+                    </div>
+                  </div>
+                  <div className="d-flex flex-wrap gap-2 mt-3">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-warning fw-semibold"
+                      onClick={openSelector}
+                    >
+                      Change Delivery Location
+                    </button>
+                    <Link to="/restaurants" className="btn btn-sm btn-outline-dark">
+                      Browse PIN {cart.deliveryPinCode} Kitchens
+                    </Link>
+                    {!confirmingClear && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        disabled={mutating}
+                        onClick={() => setConfirmingClear(true)}
+                      >
+                        Clear Cart
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {locationBlocked && Array.isArray(locationAlternatives) && locationAlternatives.length > 0 && (
+                <div className="qb-card border border-warning-subtle mb-4">
+                  <div className="d-flex align-items-center gap-2 mb-2">
+                    <RefreshCw size={17} className="qb-text-primary" aria-hidden="true" />
+                    <h2 className="h6 fw-bold mb-0">
+                      Eligible Kitchens Delivering to PIN {cart.deliveryPinCode}
+                    </h2>
+                  </div>
+                  <p className="small qb-text-muted mb-3">
+                    Select any available dish below to review and confirm replacing your incompatible cart:
+                  </p>
+                  <div className="row g-3">
+                    {locationAlternatives.map((alt) => (
+                      <div key={alt.id} className="col-12 col-md-6">
+                        <div className="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between bg-light">
+                          <div className="mb-2">
+                            <div className="d-flex justify-content-between align-items-start gap-2">
+                              <span className="fw-bold small">{alt.name}</span>
+                              <span className="fw-bold small qb-text-primary text-nowrap">
+                                {formatMoney(alt.price)}
+                              </span>
+                            </div>
+                            <div className="small qb-text-muted">
+                              {alt.restaurantName} · {alt.categoryName} · {alt.vegetarian ? 'Veg' : 'Non-Veg'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-warning fw-semibold w-100"
+                            disabled={mutating}
+                            onClick={() => addItem(alt, 1)}
+                          >
+                            Switch Kitchen &amp; Add
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -331,7 +386,7 @@ function CartPage() {
                               type="button"
                               className="btn btn-sm px-2 fw-bold"
                               aria-label={`Decrease quantity for ${item.foodName}`}
-                              disabled={mutating || item.quantity <= 1 || !item.valid}
+                              disabled={mutating || item.quantity <= 1}
                               onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             >
                               −
@@ -343,7 +398,20 @@ function CartPage() {
                               type="button"
                               className="btn btn-sm px-2 fw-bold"
                               aria-label={`Increase quantity for ${item.foodName}`}
-                              disabled={mutating || item.quantity >= 20 || !item.valid}
+                              disabled={
+                                mutating ||
+                                item.quantity >= 20 ||
+                                !item.valid ||
+                                locationMissing ||
+                                locationBlocked
+                              }
+                              title={
+                                locationBlocked
+                                  ? `Cannot increase quantity — kitchen does not deliver to PIN ${cart.deliveryPinCode}`
+                                  : locationMissing
+                                    ? 'Set a delivery PIN to add more units'
+                                    : undefined
+                              }
                               onClick={() => updateQuantity(item.id, item.quantity + 1)}
                             >
                               +

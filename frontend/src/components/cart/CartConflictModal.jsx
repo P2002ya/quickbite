@@ -42,6 +42,11 @@ function CartConflictModal() {
               Your cart currently contains items from{' '}
               <strong>{details.currentRestaurantName}</strong>.
             </p>
+            {details.deliveryPinCode && (
+              <p className="small text-success fw-semibold mb-2">
+                Verified serviceable for PIN {details.deliveryPinCode}.
+              </p>
+            )}
             <p className="qb-text-muted mb-0">
               QuickBite allows food items from only one restaurant per order. Would you
               like to clear your current cart and add{' '}
