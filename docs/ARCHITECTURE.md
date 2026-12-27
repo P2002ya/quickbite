@@ -1,12 +1,12 @@
 # QuickBite — Architecture Overview
 
 <!-- QB-CURRENT-START -->
-**Current architecture checkpoint:** React 19 → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8. Auth, three-role governance (`CUSTOMER`, `RESTAURANT_OWNER`, `ADMIN`), categories/menus, Smart Meal Finder, Shopping Cart & Intelligent Cart Guardian, and V3 (`14` tables) completed through **Phase 8R**; **Phase 9A** adds `customer_addresses` & `password_reset_tokens` (`V4`), followed by Phases 9B–15.
+**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4`, published `3379f3c`). Phase **9B** adds global delivery location state & read-only `GET /api/profile/addresses` discovery; Phases **9C–15** remain next.
 <!-- QB-CURRENT-END -->
 
-**Last updated:** 2026-12-25 (Final V7.0 Alignment)
-**Status:** Phases 1–8 / 8R completed; Phase 9A V4 migration and Phases 9B–15 active on roadmap.
-**Next phase:** Phase 9 — Location Intelligence, Profile, Addresses & Account Recovery.
+**Last updated:** 2026-12-27 (Phase 9B Local Checkpoint)
+**Status:** Phases 1–8R + Phase 9A (`3379f3c`) published; Phase 9B completed locally; Phases 9C–15 pending.
+**Next phase:** Phase 9C — Backend Cart PIN Serviceability Enforcement & Recovery.
 
 ## 1. High-Level Layered Architecture
 
