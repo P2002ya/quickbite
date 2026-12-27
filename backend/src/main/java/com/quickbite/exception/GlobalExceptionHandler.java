@@ -1,6 +1,7 @@
 package com.quickbite.exception;
 
 import com.quickbite.dto.cart.CartConflictResponse;
+import com.quickbite.exception.CartValidationException;
 import com.quickbite.response.ApiResponse;
 
 import jakarta.persistence.OptimisticLockException;
@@ -121,6 +122,21 @@ public ResponseEntity<ApiResponse<CartConflictResponse>> handleCartRestaurantCon
                 ApiResponse.error(
                     ex.getMessage(),
                     HttpStatus.CONFLICT.value(),
+                    ex.getDetails()
+                )
+            );
+}
+
+@ExceptionHandler(CartValidationException.class)
+public ResponseEntity<ApiResponse<CartConflictResponse>> handleCartValidationException(
+        CartValidationException ex) {
+
+    return ResponseEntity
+            .status(ex.getStatus())
+            .body(
+                ApiResponse.error(
+                    ex.getMessage(),
+                    ex.getStatus().value(),
                     ex.getDetails()
                 )
             );

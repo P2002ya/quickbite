@@ -11,8 +11,13 @@ import com.quickbite.dto.food.FoodItemResponse;
 import com.quickbite.dto.restaurant.OwnerRestaurantRequest;
 import com.quickbite.dto.restaurant.RestaurantResponse;
 import com.quickbite.dto.user.UserResponse;
+import com.quickbite.entity.ApprovalStatus;
+import com.quickbite.entity.Restaurant;
+import com.quickbite.entity.RestaurantServiceArea;
 import com.quickbite.entity.Role;
 import com.quickbite.entity.User;
+import com.quickbite.repository.RestaurantRepository;
+import com.quickbite.repository.RestaurantServiceAreaRepository;
 import com.quickbite.repository.UserRepository;
 import com.quickbite.service.AuthService;
 import com.quickbite.service.CategoryService;
@@ -62,6 +67,12 @@ class Phase8CartIntegrationTests {
 
     @Autowired
     private FoodItemService foodItemService;
+
+    @Autowired
+    private RestaurantRepository restaurantRepository;
+
+    @Autowired
+    private RestaurantServiceAreaRepository serviceAreaRepository;
 
     private User createAdmin() {
         UserResponse created = authService.register(new RegisterRequest(
@@ -116,7 +127,10 @@ class Phase8CartIntegrationTests {
                         deliveryFee
                 )
         );
-        return restaurantService.approveRestaurant(created.id(), admin.getEmail());
+        RestaurantResponse approved = restaurantService.approveRestaurant(created.id(), admin.getEmail());
+        Restaurant entity = restaurantRepository.findById(approved.id()).orElseThrow();
+        serviceAreaRepository.saveAndFlush(new RestaurantServiceArea(entity, "411001", "FC Road"));
+        return approved;
     }
 
     @Test
@@ -170,7 +184,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 2
+                                    "quantity": 2,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(paneer.id())))
                 .andExpect(status().isOk())
@@ -180,6 +195,7 @@ class Phase8CartIntegrationTests {
                 .andExpect(jsonPath("$.data.subtotal").value(360.00))
                 .andExpect(jsonPath("$.data.deliveryFee").value(25.00))
                 .andExpect(jsonPath("$.data.totalAmount").value(385.00))
+                .andExpect(jsonPath("$.data.locationServiceable").value(true))
                 .andExpect(jsonPath("$.data.checkoutReady").value(true));
 
         // Add Paneer x1 again -> merges to quantity 3 (540.00 + 25.00 = 565.00)
@@ -190,7 +206,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 1
+                                    "quantity": 1,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(paneer.id())))
                 .andExpect(status().isOk())
@@ -207,7 +224,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 0
+                                    "quantity": 0,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(naan.id())))
                 .andExpect(status().isBadRequest());
@@ -219,7 +237,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 18
+                                    "quantity": 18,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(paneer.id())))
                 .andExpect(status().isBadRequest());
@@ -232,7 +251,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 2
+                                    "quantity": 2,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(naan.id())))
                 .andExpect(status().isOk())
@@ -285,7 +305,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 1
+                                    "quantity": 1,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(item1.id())))
                 .andExpect(status().isOk());
@@ -298,10 +319,12 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 2
+                                    "quantity": 2,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(item2.id())))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.data.reasonCode").value("RESTAURANT_CONFLICT"))
                 .andExpect(jsonPath("$.data.currentRestaurantId").value(rest1.id()))
                 .andExpect(jsonPath("$.data.requestedRestaurantId").value(rest2.id()));
 
@@ -314,7 +337,8 @@ class Phase8CartIntegrationTests {
                                 {
                                     "foodItemId": %d,
                                     "quantity": 2,
-                                    "replaceCart": true
+                                    "replaceCart": true,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(item2.id())))
                 .andExpect(status().isOk())
@@ -357,7 +381,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 1
+                                    "quantity": 1,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(unavailableDish.id())))
                 .andExpect(status().isBadRequest())
@@ -372,7 +397,8 @@ class Phase8CartIntegrationTests {
                                 {
                                     "foodItemId": %d,
                                     "quantity": 2,
-                                    "expectedPrice": 50.00
+                                    "expectedPrice": 50.00,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(samosa.id())))
                 .andExpect(status().isOk())
@@ -482,7 +508,8 @@ class Phase8CartIntegrationTests {
                         .content("""
                                 {
                                     "foodItemId": %d,
-                                    "quantity": 2
+                                    "quantity": 2,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(paneerRoll.id())))
                 .andExpect(status().isOk());
@@ -492,6 +519,7 @@ class Phase8CartIntegrationTests {
                 owner.email(), paneerRoll.id(), new FoodItemAvailabilityRequest(false));
 
         String cartJson = mockMvc.perform(get("/api/cart")
+                        .param("pinCode", "411001")
                         .with(user(customer.email()).roles("CUSTOMER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.checkoutReady").value(false))
@@ -503,6 +531,7 @@ class Phase8CartIntegrationTests {
                 cartJson.replaceAll(".*\"items\":\\[\\{\"id\":(\\d+).*", "$1"));
 
         mockMvc.perform(get("/api/cart/suggestions")
+                        .param("pinCode", "411001")
                         .with(user(customer.email()).roles("CUSTOMER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$..suggestions[*].foodItemId", hasItem(vegWrap.id().intValue())));
@@ -514,7 +543,8 @@ class Phase8CartIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                    "replacementFoodItemId": %d
+                                    "replacementFoodItemId": %d,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(foreignItem.id())))
                 .andExpect(status().isBadRequest());
@@ -526,7 +556,8 @@ class Phase8CartIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                    "replacementFoodItemId": %d
+                                    "replacementFoodItemId": %d,
+                                    "deliveryPinCode": "411001"
                                 }
                                 """.formatted(vegWrap.id())))
                 .andExpect(status().isOk())

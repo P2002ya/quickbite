@@ -25,6 +25,18 @@ public record AddToCartRequest(
         Boolean replaceCart,
 
         @DecimalMin(value = "0.00", message = "Expected price must be 0.00 or greater")
-        BigDecimal expectedPrice
+        BigDecimal expectedPrice,
+
+        String deliveryPinCode,
+
+        @Positive(message = "Delivery address ID must be a positive number")
+        Long deliveryAddressId
 ) {
+    public AddToCartRequest(
+            Long foodItemId,
+            Integer quantity,
+            Boolean replaceCart,
+            BigDecimal expectedPrice) {
+        this(foodItemId, quantity, replaceCart, expectedPrice, null, null);
+    }
 }

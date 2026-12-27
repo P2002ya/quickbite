@@ -21,6 +21,10 @@ public record CartResponse(
         int distinctItemCount,
         boolean empty,
         boolean checkoutReady,
+        String deliveryPinCode,
+        boolean locationServiceable,
+        String serviceAreaName,
+        String incompatibilityReason,
         List<String> warnings,
         List<CartItemResponse> items
 ) {

@@ -63,8 +63,8 @@ public class ServiceAreaService {
         Restaurant restaurant = findPublicRestaurant(restaurantId);
         String cleanPin = validatePinCode(rawPinCode);
 
-        Optional<RestaurantServiceArea> match = serviceAreaRepository
-                .findByRestaurant_IdAndPinCodeAndActiveTrue(restaurant.getId(), cleanPin);
+        Optional<RestaurantServiceArea> match =
+                findActiveServiceArea(restaurant.getId(), cleanPin);
 
         return new ServiceabilityResponse(
                 restaurant.getId(),
@@ -72,6 +72,17 @@ public class ServiceAreaService {
                 match.isPresent(),
                 match.map(RestaurantServiceArea::getAreaName).orElse(null)
         );
+    }
+
+    public Optional<RestaurantServiceArea> findActiveServiceArea(Long restaurantId, String validPinCode) {
+        if (restaurantId == null || validPinCode == null || !PIN_CODE_PATTERN.matcher(validPinCode).matches()) {
+            return Optional.empty();
+        }
+        return serviceAreaRepository.findByRestaurant_IdAndPinCodeAndActiveTrue(restaurantId, validPinCode);
+    }
+
+    public boolean isValidPinCodeFormat(String rawPinCode) {
+        return rawPinCode != null && PIN_CODE_PATTERN.matcher(rawPinCode.strip()).matches();
     }
 
     // --------------------------------------------------

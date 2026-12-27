@@ -6,6 +6,7 @@ import com.quickbite.dto.cart.CartSuggestionResponse;
 import com.quickbite.dto.cart.CartValidateRequest;
 import com.quickbite.dto.cart.ReplaceCartItemRequest;
 import com.quickbite.dto.cart.UpdateCartItemRequest;
+import com.quickbite.dto.food.FoodItemResponse;
 import com.quickbite.response.ApiResponse;
 import com.quickbite.service.CartService;
 
@@ -32,8 +33,15 @@ public class CartController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<CartResponse>> getCart(Authentication authentication) {
-        CartResponse cart = cartService.getCustomerCart(authentication.getName());
+    public ResponseEntity<ApiResponse<CartResponse>> getCart(
+            @RequestParam(required = false) String pinCode,
+            @RequestParam(required = false) Long addressId,
+            Authentication authentication) {
+        CartResponse cart = cartService.getCustomerCart(
+                authentication.getName(),
+                pinCode,
+                addressId
+        );
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -46,7 +54,7 @@ public class CartController {
 
     @PostMapping("/validate")
     public ResponseEntity<ApiResponse<CartResponse>> validateCart(
-            @RequestBody(required = false) CartValidateRequest request,
+            @Valid @RequestBody(required = false) CartValidateRequest request,
             Authentication authentication) {
 
         CartResponse cart = cartService.validateCustomerCart(authentication.getName(), request);
@@ -62,16 +70,36 @@ public class CartController {
 
     @GetMapping("/suggestions")
     public ResponseEntity<ApiResponse<List<CartSuggestionResponse>>> getReplacementSuggestions(
+            @RequestParam(required = false) String pinCode,
+            @RequestParam(required = false) Long addressId,
             Authentication authentication) {
 
         List<CartSuggestionResponse> suggestions =
-                cartService.getReplacementSuggestions(authentication.getName());
+                cartService.getReplacementSuggestions(authentication.getName(), pinCode, addressId);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
                         "Cart replacement suggestions retrieved successfully",
                         HttpStatus.OK.value(),
                         suggestions
+                )
+        );
+    }
+
+    @GetMapping("/location-alternatives")
+    public ResponseEntity<ApiResponse<List<FoodItemResponse>>> getLocationAlternatives(
+            @RequestParam(required = false) String pinCode,
+            @RequestParam(required = false) Long addressId,
+            Authentication authentication) {
+
+        List<FoodItemResponse> alternatives =
+                cartService.getLocationAlternatives(authentication.getName(), pinCode, addressId);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Serviceable meal alternatives retrieved successfully",
+                        HttpStatus.OK.value(),
+                        alternatives
                 )
         );
     }
@@ -137,9 +165,16 @@ public class CartController {
     @DeleteMapping("/items/{itemId}")
     public ResponseEntity<ApiResponse<CartResponse>> removeItem(
             @PathVariable Long itemId,
+            @RequestParam(required = false) String pinCode,
+            @RequestParam(required = false) Long addressId,
             Authentication authentication) {
 
-        CartResponse cart = cartService.removeCartItem(authentication.getName(), itemId);
+        CartResponse cart = cartService.removeCartItem(
+                authentication.getName(),
+                itemId,
+                pinCode,
+                addressId
+        );
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -151,8 +186,11 @@ public class CartController {
     }
 
     @DeleteMapping
-    public ResponseEntity<ApiResponse<CartResponse>> clearCart(Authentication authentication) {
-        CartResponse cart = cartService.clearCart(authentication.getName());
+    public ResponseEntity<ApiResponse<CartResponse>> clearCart(
+            @RequestParam(required = false) String pinCode,
+            @RequestParam(required = false) Long addressId,
+            Authentication authentication) {
+        CartResponse cart = cartService.clearCart(authentication.getName(), pinCode, addressId);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
