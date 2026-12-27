@@ -1,12 +1,12 @@
 # QuickBite — Architecture Overview
 
 <!-- QB-CURRENT-START -->
-**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4`). Phases **9A–9D** implement `customer_addresses` CRUD, atomic default switching, global PIN discovery, and backend cart serviceability; **Phase 9E** (Forgot Password) & Phases **10–15** remain next.
+**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter` + credential-timestamp revocation) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4`). **Phase 9 (`9A–9E`)** completed (location discovery, cart serviceability, profile & saved addresses CRUD, and rate-limited password recovery); **Phase 10** (Checkout & Payment Simulation) next.
 <!-- QB-CURRENT-END -->
 
-**Last updated:** 2026-12-27 (Phase 9D Checkpoint)
-**Status:** Phases 1–8R, 9A–9C (`e412679`) published; Phase 9D verified; Phase 9E & Phases 10–15 pending.
-**Next phase:** Phase 9E — Secure Email-Based Forgot Password Recovery.
+**Last updated:** 2026-12-27 (Phase 9 Complete)
+**Status:** Phases 1–9 (`9A–9E`) completed; Phases 10–15 pending.
+**Next phase:** Phase 10 — Transactional Checkout & Simulated Payment Recovery (pending V5 column review).
 
 ## 1. High-Level Layered Architecture
 

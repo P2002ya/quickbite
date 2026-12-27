@@ -6,18 +6,18 @@ QuickBite is a multi-role Java full-stack food delivery marketplace (`Smart Meal
 
 ## Features and development status
 
-### Implemented (Phases 1–8R + 9A–9D)
+### Implemented (Phases 1–9 Complete)
 
-- **Three-Role Marketplace & Security:** `CUSTOMER`, `RESTAURANT_OWNER`, and `ADMIN` registration (`/register`, `/register-owner`), server-side HTTP session authentication, active-session revocation (`ActiveUserSessionFilter`), BCrypt password hashing (strength 10), session-backed CSRF (`X-CSRF-TOKEN`), and role/ownership isolation.
+- **Three-Role Marketplace & Security:** `CUSTOMER`, `RESTAURANT_OWNER`, and `ADMIN` registration (`/register`, `/register-owner`), server-side HTTP session authentication, active-session & credential-change revocation (`ActiveUserSessionFilter`), BCrypt password hashing (strength 10), session-backed CSRF (`X-CSRF-TOKEN`), and role/ownership isolation.
+- **Secure Email Password Recovery (`Phase 9E`):** Enumeration-safe self-service reset (`/forgot-password`, `/reset-password?token=...`) for `CUSTOMER` and `RESTAURANT_OWNER` accounts using `32`-byte CSPRNG tokens stored hashed (`SHA-256`, `15`-min expiry, single use), bounded IP/account rate limiting, env-configured SMTP (`quickbite.mail.enabled`, `MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD`), and automatic invalidation of prior sessions via `password_updated_at`.
 - **Restaurant Onboarding & Serviceability:** Owner onboarding (`PENDING` -> `ADMIN` approval/rejection/suspension), PIN-code delivery serviceability (`restaurant_service_areas`), delivery fees, and open/closed kitchen management (`/owner`, `/admin/restaurants`, `/admin/users`).
 - **Global Delivery Location, Profile & Saved Addresses (`Phase 9B–9D`):** Persistent navbar delivery PIN selector (`LocationContext`, `LocationSelectorModal`), customer profile & `HOME`/`WORK`/`OTHER` saved address CRUD (`/profile`, `/api/profile/addresses`) with user-locked default selection & legacy missing-PIN safeguards, PIN-filtered discovery, and server-side Cart Guardian PIN/address enforcement (preserving existing carts and offering `/api/cart/location-alternatives`).
 - **Categories, Menus & Smart Meal Finder:** Global category management (`/admin/categories`), owner menu CRUD & availability toggles, public restaurant menus (`/restaurants/:id`), and food/budget/dietary/PIN-code discovery (`/meals`) with dish-specific open-license imagery and neutral SVG fallback.
 - **Persistent Shopping Cart & Intelligent Cart Guardian:** Customer-scoped carts with `1..20` quantity validation, one-restaurant-per-cart conflict confirmation, changed-price and unavailable-item detection, same-restaurant replacement suggestions (`/api/cart/suggestions`, `/api/cart/items/{id}/replace`), floating cart clearance, and guest `+ Add -> Login <-> Register` intent preservation.
 - **Database Foundation (`V4` 16 Tables):** `users` (`password_updated_at`), `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas`, `order_status_history`, `favorites`, `reviews`, `coupons`, `coupon_redemptions`, `customer_addresses`, and `password_reset_tokens`.
 
-### Planned (Phases 9E–15)
+### Planned (Phases 10–15)
 
-- **Phase 9E:** Secure rate-limited Forgot Password email recovery (`password_reset_tokens`) & cross-session invalidation.
 - **Phases 10–12:** Transactional checkout (address/instruction/coupon snapshots, COD & labelled simulated UPI), smart kitchen operations & real-time order lifecycle (`READY`, delivery confirmation, verified reviews, smart reorder, support workflow), and admin governance & audit trail.
 - **Phases 13–15:** Premium UX & Pune-first marketplace expansion (`13A–13B`), provider-independent AI Meal Copilot & deterministic `BigDecimal` meal optimization (`13C–13E`), DB-backed analytics & favorites (`13F–13G`), testing/CI (`14`), and final interview/demo delivery (`15`).
 ## Tech stack
@@ -168,7 +168,7 @@ Frontend production build (from `frontend/`):
 npm run build
 ```
 
-Latest recorded Phase 9D verification on `quickbite_test_db`: **152/152** backend tests passed and Vite built **2,366** modules (automated Chrome DOM checks remain blocked by missing `DevToolsActivePort` and are tracked in [PROGRESS.md](docs/PROGRESS.md)). See [PROGRESS.md](docs/PROGRESS.md) for live test counts after each phase.
+Latest recorded Phase 9 verification (`9E` complete) on `quickbite_test_db`: **156/156** backend tests passed and Vite built **2,368** modules (automated Chrome DOM checks remain blocked by missing `DevToolsActivePort` and are tracked in [PROGRESS.md](docs/PROGRESS.md)). See [PROGRESS.md](docs/PROGRESS.md) for live test counts after each phase.
 
 ## Development roadmap
 
@@ -176,8 +176,8 @@ Latest recorded Phase 9D verification on `quickbite_test_db`: **152/152** backen
 |---|---|---|
 | 1–7 | Initialization through Categories, Food Items & Search | Completed |
 | 8 / 8R | Shopping Cart, Intelligent Cart Guardian & Recovery | Completed |
-| 9 | Location Intelligence (`9A–9B`), Cart Serviceability (`9C`), Profile (`9D`) & Reset (`9E`) | **9A–9D Done**; 9E Next |
-| 10–12 | Checkout/Payment Simulation, Kitchen Ops/Live Orders & Admin Control | Pending |
+| 9 | Location Intelligence, Cart Serviceability, Profile, Addresses & Password Reset (`9A–9E`) | Completed |
+| 10–12 | Checkout/Payment Simulation, Kitchen Ops/Live Orders & Admin Control | Next (10) |
 | 13–15 | UX, AI Meal Copilot, Optimization, Analytics, Testing/CI & Delivery | Pending |
 
 Detailed phase & subphase breakdown (`13A–13G`): [DEVELOPMENT-ROADMAP.md](docs/DEVELOPMENT-ROADMAP.md). No paid services or external commercial APIs are used.
