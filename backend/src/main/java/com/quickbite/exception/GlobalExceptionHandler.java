@@ -2,6 +2,7 @@ package com.quickbite.exception;
 
 import com.quickbite.dto.cart.CartConflictResponse;
 import com.quickbite.exception.CartValidationException;
+import com.quickbite.exception.TooManyRequestsException;
 import com.quickbite.response.ApiResponse;
 
 import jakarta.persistence.OptimisticLockException;
@@ -156,6 +157,21 @@ public ResponseEntity<ApiResponse<Void>> handleOptimisticLockConflict(Exception 
                 ApiResponse.error(
                     "Your cart was modified concurrently. Please refresh and try again.",
                     HttpStatus.CONFLICT.value(),
+                    null
+                )
+            );
+}
+
+@ExceptionHandler(TooManyRequestsException.class)
+public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(
+        TooManyRequestsException ex) {
+
+    return ResponseEntity
+            .status(HttpStatus.TOO_MANY_REQUESTS)
+            .body(
+                ApiResponse.error(
+                    ex.getMessage(),
+                    HttpStatus.TOO_MANY_REQUESTS.value(),
                     null
                 )
             );

@@ -18,15 +18,19 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Verifies on each request that an authenticated database user remains active.
- * Immediately revokes existing HTTP sessions when an account is suspended.
+ * Verifies on each request that an authenticated database user remains active
+ * and that the HTTP session has not been superseded by a password change or reset.
  */
 @Component
 public class ActiveUserSessionFilter extends OncePerRequestFilter {
+
+    public static final String SESSION_AUTH_UTC_ATTR = "QB_AUTH_UTC_ISO";
 
     private final UserRepository userRepository;
 
@@ -57,7 +61,24 @@ public class ActiveUserSessionFilter extends OncePerRequestFilter {
                 boolean hasExpectedRole = authentication.getAuthorities().stream()
                         .anyMatch(authority -> expectedAuthority.equals(authority.getAuthority()));
 
-                if (!Boolean.TRUE.equals(user.getActive()) || !hasExpectedRole) {
+                boolean credentialSuperseded = false;
+                HttpSession existingSession = request.getSession(false);
+                if (existingSession != null && user.getPasswordUpdatedAt() != null) {
+                    Object authTimeAttr = existingSession.getAttribute(SESSION_AUTH_UTC_ATTR);
+                    if (authTimeAttr instanceof String authIso) {
+                        try {
+                            Instant sessionAuthInstant = Instant.parse(authIso);
+                            Instant pwdUpdatedInstant = user.getPasswordUpdatedAt().toInstant(ZoneOffset.UTC);
+                            if (pwdUpdatedInstant.isAfter(sessionAuthInstant)) {
+                                credentialSuperseded = true;
+                            }
+                        } catch (Exception ignored) {
+                            credentialSuperseded = true;
+                        }
+                    }
+                }
+
+                if (!Boolean.TRUE.equals(user.getActive()) || !hasExpectedRole || credentialSuperseded) {
                     SecurityContextHolder.clearContext();
 
                     HttpSession session = request.getSession(false);

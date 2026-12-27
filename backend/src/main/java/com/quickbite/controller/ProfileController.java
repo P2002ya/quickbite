@@ -10,11 +10,16 @@ import com.quickbite.response.ApiResponse;
 import com.quickbite.service.AuthService;
 import com.quickbite.service.ProfileService;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,10 +33,18 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final AuthService authService;
+    private final SecurityContextRepository securityContextRepository;
+    private final CsrfTokenRepository csrfTokenRepository;
 
-    public ProfileController(ProfileService profileService, AuthService authService) {
+    public ProfileController(
+            ProfileService profileService,
+            AuthService authService,
+            SecurityContextRepository securityContextRepository,
+            CsrfTokenRepository csrfTokenRepository) {
         this.profileService = profileService;
         this.authService = authService;
+        this.securityContextRepository = securityContextRepository;
+        this.csrfTokenRepository = csrfTokenRepository;
     }
 
     @GetMapping
@@ -76,13 +89,20 @@ public class ProfileController {
     @PatchMapping("/password")
     public ResponseEntity<ApiResponse<Void>> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse,
             Authentication authentication) {
 
         authService.changePassword(authentication.getName(), request);
 
+        csrfTokenRepository.saveToken(null, httpRequest, httpResponse);
+        SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
+        logoutHandler.setSecurityContextRepository(securityContextRepository);
+        logoutHandler.logout(httpRequest, httpResponse, authentication);
+
         return ResponseEntity.ok(
                 ApiResponse.success(
-                        "Password updated successfully",
+                        "Password updated successfully. Please sign in again with your new password.",
                         HttpStatus.OK.value(),
                         null
                 )

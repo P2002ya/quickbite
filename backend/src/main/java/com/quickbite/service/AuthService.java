@@ -21,6 +21,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 @Service
@@ -152,7 +156,12 @@ public class AuthService {
             throw new BadRequestException("New password must be different from your current password");
         }
 
+        LocalDateTime nowUtc = LocalDateTime.ofInstant(
+                Instant.now().truncatedTo(ChronoUnit.MICROS),
+                ZoneOffset.UTC
+        );
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setPasswordUpdatedAt(PasswordResetService.nextStrictTimestampAfter(user.getPasswordUpdatedAt(), nowUtc));
         userRepository.saveAndFlush(user);
     }
 

@@ -1,16 +1,21 @@
 
 package com.quickbite.controller;
 
+import com.quickbite.dto.auth.ForgotPasswordRequest;
 import com.quickbite.dto.auth.LoginRequest;
 import com.quickbite.dto.auth.OwnerRegisterRequest;
 import com.quickbite.dto.auth.RegisterRequest;
+import com.quickbite.dto.auth.ResetPasswordRequest;
 import com.quickbite.dto.user.ChangePasswordRequest;
 import com.quickbite.dto.user.UserResponse;
 import com.quickbite.response.ApiResponse;
+import com.quickbite.security.ActiveUserSessionFilter;
 import com.quickbite.service.AuthService;
+import com.quickbite.service.PasswordResetService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.CacheControl;
@@ -27,6 +32,8 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
 @RestController
@@ -34,15 +41,18 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
 
     public AuthController(
             AuthService authService,
+            PasswordResetService passwordResetService,
             SecurityContextRepository securityContextRepository,
             CsrfTokenRepository csrfTokenRepository) {
 
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
         this.securityContextRepository = securityContextRepository;
         this.csrfTokenRepository = csrfTokenRepository;
     }
@@ -150,6 +160,14 @@ public class AuthController {
                 httpResponse
         );
 
+        HttpSession session = httpRequest.getSession(false);
+        if (session != null) {
+            session.setAttribute(
+                    ActiveUserSessionFilter.SESSION_AUTH_UTC_ATTR,
+                    Instant.now().truncatedTo(ChronoUnit.MICROS).toString()
+            );
+        }
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(
@@ -216,16 +234,62 @@ public class AuthController {
     @PatchMapping("/password")
     public ResponseEntity<ApiResponse<Void>> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse,
             Authentication authentication) {
 
         authService.changePassword(authentication.getName(), request);
 
+        // Invalidate existing session tokens across devices; end active session cleanly so user re-authenticates
+        csrfTokenRepository.saveToken(null, httpRequest, httpResponse);
+        SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
+        logoutHandler.setSecurityContextRepository(securityContextRepository);
+        logoutHandler.logout(httpRequest, httpResponse, authentication);
+
         return ResponseEntity.ok(
                 ApiResponse.success(
-                        "Password updated successfully",
+                        "Password updated successfully. Please sign in again with your new password.",
                         HttpStatus.OK.value(),
                         null
                 )
         );
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest httpRequest) {
+
+        passwordResetService.requestPasswordReset(
+                request.email(),
+                httpRequest.getRemoteAddr()
+        );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(
+                        ApiResponse.success(
+                                "If an active eligible account exists for that email address, a password reset link has been sent.",
+                                HttpStatus.OK.value(),
+                                null
+                        )
+                );
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+
+        passwordResetService.resetPassword(request.token(), request.newPassword());
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(
+                        ApiResponse.success(
+                                "Your password has been reset successfully. Sign in with your new password.",
+                                HttpStatus.OK.value(),
+                                null
+                        )
+                );
     }
 }
