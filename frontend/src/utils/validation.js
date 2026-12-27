@@ -72,7 +72,6 @@ export function validateRegistration(formData) {
   return errors
 }
 
-
 // Login validation
 export function validateLogin(formData) {
   const errors = {}
@@ -100,5 +99,36 @@ export function validateLogin(formData) {
       'Password must not exceed 72 UTF-8 bytes'
   }
 
+  return errors
+}
+
+export function validateForgotPasswordEmail(email) {
+  const errors = {}
+  const clean = (email || '').trim()
+  if (!clean) {
+    errors.email = 'Email address is required'
+  } else if (clean.length > 150) {
+    errors.email = 'Email must not exceed 150 characters'
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+    errors.email = 'Enter a valid email address'
+  }
+  return errors
+}
+
+export function validateResetPasswordForm({ newPassword, confirmPassword }) {
+  const errors = {}
+  if (!newPassword || !newPassword.trim()) {
+    errors.newPassword = 'New password is required'
+  } else if (newPassword.length < 8) {
+    errors.newPassword = 'New password must contain at least 8 characters'
+  } else if (new TextEncoder().encode(newPassword).length > 72) {
+    errors.newPassword = 'Password must not exceed 72 UTF-8 bytes'
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = 'Please confirm your new password'
+  } else if (newPassword !== confirmPassword) {
+    errors.confirmPassword = 'Passwords do not match'
+  }
   return errors
 }

@@ -4,6 +4,8 @@ import { Routes, Route } from 'react-router-dom'
 import Home from '../pages/Home'
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 
 import CustomerHome from '../pages/customer/CustomerHome'
 import ProfilePage from '../pages/customer/ProfilePage'
@@ -53,6 +55,16 @@ function AppRoutes() {
       <Route
         path="/register-owner"
         element={<Register defaultAccountType="RESTAURANT_OWNER" />}
+      />
+
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage />}
+      />
+
+      <Route
+        path="/reset-password"
+        element={<ResetPasswordPage />}
       />
 
       {/* Public restaurant listing */}

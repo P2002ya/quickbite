@@ -48,6 +48,28 @@ export async function loginUser(credentials) {
   return response.data
 }
 
+// Initiate self-service email password recovery (customer & partner)
+export async function forgotPassword(email) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.post(
+    '/auth/forgot-password',
+    { email },
+    { headers }
+  )
+  return response.data
+}
+
+// Complete single-use token password reset
+export async function resetPassword({ token, newPassword }) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.post(
+    '/auth/reset-password',
+    { token, newPassword },
+    { headers }
+  )
+  return response.data
+}
+
 // Retrieve the currently authenticated user
 export async function getCurrentUser() {
   const response = await axiosClient.get('/auth/me')

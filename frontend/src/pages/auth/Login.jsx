@@ -265,9 +265,14 @@ function Login() {
               />
 
               <div className="mb-3">
-                <label htmlFor="password" className="qb-label">
-                  Password <span className="text-danger">*</span>
-                </label>
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <label htmlFor="password" className="qb-label mb-0">
+                    Password <span className="text-danger">*</span>
+                  </label>
+                  <Link to="/forgot-password" className="small fw-semibold text-decoration-none">
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="input-group">
                   <input
                     id="password"

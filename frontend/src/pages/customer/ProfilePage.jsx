@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   Briefcase,
@@ -59,7 +59,8 @@ function createEmptyAddressForm(user) {
 }
 
 function ProfilePage() {
-  const { user, updateUserSnapshot } = useAuth()
+  const navigate = useNavigate()
+  const { user, updateUserSnapshot, restoreSession } = useAuth()
   const {
     location,
     hasLocation,
@@ -394,15 +395,21 @@ function ProfilePage() {
     setPasswordSaving(true)
     setPasswordAlert({ type: '', message: '' })
     try {
-      await changeCustomerPassword({
+      const response = await changeCustomerPassword({
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       })
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       setPasswordErrors({})
-      setPasswordAlert({
-        type: 'success',
-        message: 'Password updated successfully.',
+      clearCsrfToken()
+      await restoreSession()
+      navigate('/login', {
+        replace: true,
+        state: {
+          successMessage:
+            response?.message ||
+            'Password updated successfully. Please sign in again with your new password.',
+        },
       })
     } catch (err) {
       if (err.response?.status === 403) clearCsrfToken()
