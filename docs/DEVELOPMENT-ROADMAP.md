@@ -12,7 +12,7 @@ Seven-day target; no additional expenditure. Follow AGENTS.md. Detailed historic
 | 6 | Restaurant Management | Completed |
 | 7 | Categories, Food Items & Search | Completed |
 | 8 | Shopping Cart & Intelligent Cart Guardian (+ Phase 8R Recovery) | Completed (`3473387`; manual browser check pending) |
-| 9 | Location Intelligence, Cart Serviceability, Profile, Saved Addresses & Account Recovery (`V4` 9A–9E) | **9A (`3379f3c`), 9B (`0040b55`) & 9C (local) Completed**; 9D–9E Next |
+| 9 | Location Intelligence, Cart Serviceability, Profile, Saved Addresses & Account Recovery (`V4` 9A–9E) | **9A (`3379f3c`), 9B (`0040b55`), 9C (`e412679`) & 9D Completed**; 9E Next |
 | 10 | Transactional Checkout, Payment Simulation & Retry, Instructions Snapshots & Coupons | Pending |
 | 11 | Smart Kitchen Operations & Real-Time Order Intelligence (`READY`, SSE/Polling, Support, Reviews, Reorder) | Pending |
 | 12 | Marketplace Control Center, Governance, Support Resolution & Audit Trail | Pending |
