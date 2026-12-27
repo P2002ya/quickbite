@@ -1,12 +1,12 @@
 # QuickBite — Architecture Overview
 
 <!-- QB-CURRENT-START -->
-**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4`, published `3379f3c`). Phase **9B** adds global delivery location state & read-only `GET /api/profile/addresses` discovery; Phases **9C–15** remain next.
+**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter`) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4`, published `3379f3c`). Phase **9B** (`0040b55`) adds global delivery location discovery and Phase **9C** enforces server-side cart PIN serviceability & location recovery; Phases **9D–15** remain next.
 <!-- QB-CURRENT-END -->
 
-**Last updated:** 2026-12-27 (Phase 9B Local Checkpoint)
-**Status:** Phases 1–8R + Phase 9A (`3379f3c`) published; Phase 9B completed locally; Phases 9C–15 pending.
-**Next phase:** Phase 9C — Backend Cart PIN Serviceability Enforcement & Recovery.
+**Last updated:** 2026-12-27 (Phase 9C Local Checkpoint)
+**Status:** Phases 1–8R, 9A (`3379f3c`), 9B (`0040b55`) published; Phase 9C completed locally; Phases 9D–15 pending.
+**Next phase:** Phase 9D — Customer Profile & Saved Addresses Management UI.
 
 ## 1. High-Level Layered Architecture
 
