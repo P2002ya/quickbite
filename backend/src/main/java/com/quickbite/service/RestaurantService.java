@@ -693,7 +693,8 @@ public class RestaurantService {
                 restaurant.getRejectionReason(),
                 restaurant.getReviewedAt(),
                 restaurant.getActive(),
-                restaurant.getSuspendedReason()
+                restaurant.getSuspendedReason(),
+                restaurant.getBusyMode()
         );
     }
 }

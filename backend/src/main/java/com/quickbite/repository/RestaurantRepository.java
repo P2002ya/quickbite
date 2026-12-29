@@ -2,8 +2,10 @@ package com.quickbite.repository;
 
 import com.quickbite.entity.ApprovalStatus;
 import com.quickbite.entity.Restaurant;
+import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -34,6 +36,10 @@ public interface RestaurantRepository
     // FC-05 ownership, approval & active visibility queries
 
     Optional<Restaurant> findByOwner_Id(Long ownerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Restaurant r WHERE r.owner.id = :ownerId")
+    Optional<Restaurant> findByOwnerIdForUpdate(@Param("ownerId") Long ownerId);
 
     boolean existsByOwner_Id(Long ownerId);
 

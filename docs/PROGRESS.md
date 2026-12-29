@@ -1,11 +1,56 @@
 # QuickBite — Development progress
 
-## Current checkpoint — 2026-12-29
-- **Published baseline (`origin/main`):** `bc92dd8` (Phase 9E). Phase 10 remains local and uncommitted.
-- **Phase 10 (local):** Transactional checkout, COD and demo online payment, coupons, instructions, receipts, customer history/receipt UI, and payment retry/cancel recovery. V5 columns already exist on both databases; V5 was not re-run. 16 tables unchanged.
-- **Verification:** `.\mvnw.cmd clean test` on `quickbite_test_db` -> **167/167 passed**. Frontend production build -> **2,374 modules**, `39.54s`. Browser E2E verified COD, demo UPI success, failed UPI retry success, failed UPI cancellation, coupon `WELCOME50`, review dialog, history/receipts, cart clear/preserve, database persistence, and zero authenticated console errors.
-- **Known limits (no new migration executed):** Place-order idempotency is durable on `(user_id, checkout_request_id)`. Payment retry has no separate attempt key; a second success is rejected by locked status. Successful retry clears the cart only when its dish IDs and quantities still exactly match the unpaid order; changed carts remain. Customer cancellation of a paid `PLACED` order is not implemented.
-- **Next:** User acceptance of browser-verified Phase 10 and explicit approval before commit/push. Phase 11 starts only after that. Proposed later work: customer cancel policy, India Post PIN lookup (Phase 13B), and remaining premium UI (Phase 13A/13G).
+## Current checkpoint — 2026-12-30
+- **Accepted Phase 10 commit:** `4f72393` (`feat(phase10): implement transactional checkout and order recovery`). `HEAD` and `origin/main` are identical at `4f723936ce4733dd2cea02e1178e428fa998702e`; working tree was clean before Phase 11A.
+- **Phase 10 accepted:** Transactional checkout, COD/demo UPI, retry/cancel recovery, coupons, instructions, history/receipts, and browser/database verification. V5 columns already exist; V5 was not re-run. 16 tables unchanged.
+- **Verification:** Backend **167/167**, Phase 10 integration **11/11**, frontend build **2,374 modules**, browser E2E COD/demo UPI/retry/cancel/coupon/history/receipt/database/console checks.
+- **Phase 11A:** Central lifecycle foundation remains local and uncommitted; 7/7 targeted and 174/174 full regression evidence preserved.
+- **Phase 11B:** Interactive Smart Kitchen Command Center verified and accepted.
+- **Phase 11C live checkpoint:** Intelligent Restaurant Operations verified. No commit/push. No Phase 11D/SSE/cancellation/support/review implementation.
+- **Verification:** Targeted lifecycle/capacity/monitoring 15/15, full backend clean test 182/182, frontend build 2,376 modules, V6 isolated dry-run + quickbite_db/test_db execution, browser COD/demo-paid accept → preparation → ready journeys #22/#23, busy on/off Accept control, capacity 2/10, busy customer preview communication, desktop/tablet/mobile overflow checks, and zero current authenticated console errors.
+- **Next:** User acceptance of Phase 11C. Exact next action after acceptance: start Phase 11D Real-Time Order Tracking.
+
+### Phase 11A live task checkpoint
+| Task | Objective | Status | Changed files | Verification evidence | Next action |
+|---|---|---|---|---|---|
+| 1 | Recover accepted commit, HEAD, remote, status and Phase 11 requirements | VERIFIED | docs/PROGRESS.md, docs/DEVELOPMENT-ROADMAP.md | HEAD/remote `4f72393`; clean before 11A; active Phase 11 title confirmed | Reconcile stale Phase 10 documentation |
+| 2 | Reconcile stale Phase 10 committed/uncommitted statements | VERIFIED | docs/PROGRESS.md, docs/DEVELOPMENT-ROADMAP.md, README.md, docs/ARCHITECTURE.md | Actual Git evidence confirmed; HEAD/remote `4f72393` | Continue 11A documentation closure |
+| 3 | Central lifecycle transition policy, actor permissions, payment eligibility, duplicate handling | VERIFIED | OrderLifecycleService.java, OrderRepository.java, OrderResponse.java, CheckoutService.java | Targeted 7/7; full 174/174; duplicate/terminal/skipped/backward tests | Preserve policy; Phase 11B uses contract |
+| 4 | Owner order read contracts and backend-derived permitted actions | VERIFIED | OwnerOrderController.java, OwnerOrderResponse.java, PermittedActionResponse.java, OrderLifecycleAction.java | Owner list/detail contract test; private delivery details omitted from list | Phase 11B can consume disabled action contracts |
+| 5 | Pessimistic lock ordering and concurrent transition tests | VERIFIED | OrderRepository.java, OrderLifecycleService.java, Phase11ALifecycleIntegrationTests.java | Independent transactions: one success/one failure; 1 history entry | Preserve order-lock ordering; capacity plan remains 11C |
+| 6 | Targeted/full backend regression and frontend build if frontend changed | VERIFIED | Backend source/test files | Targeted 7/7; full clean test 174/174; no frontend files changed | No frontend build required |
+| 7 | Phase 11A documentation closure and acceptance report | VERIFIED | docs/PROGRESS.md, docs/DEVELOPMENT-ROADMAP.md, docs/ARCHITECTURE.md, docs/DECISION-LOG.md, docs/PRODUCT-GAP-REGISTER.md | Actual implementation/test evidence; acceptance report prepared | Stop for user acceptance; start 11B only after approval |
+
+### Phase 11B live task checkpoint
+| Task | Objective | Status | Changed files | Verification evidence | Exact next action |
+|---|---|---|---|---|---|
+| 1 | Recover 11A local checkpoint, requirements, owner APIs and dashboard | VERIFIED | docs/PROGRESS.md, OwnerDashboardPage.jsx | HEAD/remote `4f72393`; 11A source local/uncommitted; owner APIs confirmed | Preserve 11A changes |
+| 2 | Add efficient owner summary item count/dish/cooking data | VERIFIED | OwnerOrderResponse.java, OrderRepository.java, OrderLifecycleService.java | Clean targeted 7/7; full 174/174; summary contract used by browser cards | Preserve API compatibility |
+| 3 | Add Kitchen Command Center tab and responsive order cards/counts | VERIFIED | OwnerDashboardPage.jsx, KitchenCommandCenter.jsx | Browser smoke actual counts 3 incoming / 1 cancelled-rejected | Await acceptance |
+| 4 | Add on-demand accessible order detail modal with snapshots/history | VERIFIED | KitchenCommandCenter.jsx, ownerOrderApi.js | Browser #22 modal showed 3 items, historical prices, cooking/delivery instructions, totals, delivery snapshot, history | Await acceptance |
+| 5 | Search, status/payment filters, sorting, clear and refresh | VERIFIED | KitchenCommandCenter.jsx | Browser search #24, cancelled filter, clear, refresh/reload | Await acceptance |
+| 6 | Owner-specific isolation, active queue exclusion and action explanations | VERIFIED | KitchenCommandCenter.jsx, OrderLifecycleService.java, OrderRepository.java | Owner session showed only Deccan Darbar orders; failed unpaid excluded; disabled reasons mapped without phase numbers | Await acceptance |
+| 7 | Frontend build, backend regression, browser console, documentation | VERIFIED | frontend build, backend tests, docs/PROGRESS.md, docs/DEVELOPMENT-ROADMAP.md, docs/ARCHITECTURE.md, docs/PRODUCT-GAP-REGISTER.md | Build 2,376 modules; full 174/174; browser zero console errors | Stop for user acceptance; start 11C only after approval |
+
+### Phase 11C live task checkpoint
+| Task | Objective | Status | Changed files | Verification evidence | Exact next action |
+|---|---|---|---|---|---|
+| 1 | Recover 11A/11B checkpoint and inspect schema/entity operations | VERIFIED | docs/PROGRESS.md, Restaurant.java, schema.sql | Existing schema lacked capacity/busy; V6 approval granted | Execute isolated V6 dry-run |
+| 2 | Persist capacity/busy mode with V6 migration | VERIFIED | V6 migration, Restaurant.java, schema.sql | Isolated 5/5 defaults; quickbite_db 5/5; test_db 70/70; Hibernate validate 4/4 | Preserve V6; no rerun |
+| 3 | Action-specific accept/reject/start/ready APIs | VERIFIED | OwnerOrderController.java, OrderLifecycleService.java | Targeted 13/13; full 180/180; COD reject allowed; paid reject blocked | Phase 11D uses lifecycle |
+| 4 | Capacity/busy backend policy and concurrency | VERIFIED | RestaurantRepository.java, OrderRepository.java, OrderLifecycleService.java | Exact boundary; concurrent last-slot one success/one failure; busy existing work progresses | Preserve lock ordering |
+| 5 | Kitchen Command Center action UI/capacity/busy controls | VERIFIED | KitchenCommandCenter.jsx, ownerOrderApi.js | Build 2,376; browser accept/start/ready #22/#23; busy on/off accept control | Await acceptance |
+| 6 | Browser actual journeys/counts/conflict feedback | VERIFIED | KitchenCommandCenter.jsx | #22 COD and #23 demo-paid Ready; counts 1 incoming/2 ready; capacity 2/10; busy on/off; zero console errors | Await acceptance |
+| 7 | Full regression, documentation and acceptance report | VERIFIED | docs/PROGRESS.md, DEVELOPMENT-ROADMAP.md, ARCHITECTURE.md, DECISION-LOG.md, PRODUCT-GAP-REGISTER.md | Full 180/180; build 2376; browser evidence | Stop for user acceptance; start 11D only after approval |
+
+### Phase 11C focused closure — 2026-12-30
+- **Preparation monitoring:** Owner summary DTO now includes waiting-for-acceptance minutes, current preparation elapsed minutes, completed preparation duration, needs-attention flag and reason from persisted status history.
+- **Attention thresholds:** Actual waiting >15m and preparation >30m trigger an explicit attention warning. No fabricated ETA or configured target exists; fixed thresholds are clearly labelled as attention thresholds.
+- **Capacity validation:** Backend/service validation accepts 1–100 and rejects 0/101. Targeted test covers boundaries.
+- **Busy customer communication:** Busy restaurant cards show “Busy — acceptance may be delayed”; checkout preview returns `busyMode=true`, `busyMessage`, and a warning while checkoutReady remains unchanged. New checkout policy is not altered.
+- **V6 evidence:** Isolated 5-row dry-run, quickbite_db 5/5 defaults, quickbite_test_db 70/70 defaults, backups outside repo, no migration rerun.
+- **Responsive UI:** Desktop 1440×900, tablet 768×1024, mobile 390×844 reviewed; no horizontal overflow. Capacity card, tabs, cards and controls remain usable. Reject warning moved from header to action area; monitoring labels and attention warnings added.
+- **Final verification:** Targeted 15/15, Hibernate validate 4/4, full backend 182/182, frontend build 2,376 modules, busy customer preview verified, browser journeys/current console zero errors.
 
 ## Completed milestones
 | Phase | Outcome | Recorded evidence |

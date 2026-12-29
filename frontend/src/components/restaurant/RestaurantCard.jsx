@@ -57,6 +57,7 @@ function RestaurantCard({ restaurant }) {
     city,
     address,
     open,
+    busyMode,
     rating,
   } = restaurant
 
@@ -102,6 +103,11 @@ function RestaurantCard({ restaurant }) {
           />
           {isOpen ? 'Open' : 'Closed'}
         </span>
+        {busyMode === true && (
+          <span className="badge text-bg-warning position-absolute top-0 start-0 m-2">
+            Busy — acceptance may be delayed
+          </span>
+        )}
       </div>
 
       <div className="qb-restaurant-card__body">

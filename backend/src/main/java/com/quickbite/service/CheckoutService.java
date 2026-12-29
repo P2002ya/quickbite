@@ -38,6 +38,7 @@ import com.quickbite.repository.OrderItemRepository;
 import com.quickbite.repository.OrderRepository;
 import com.quickbite.repository.OrderStatusHistoryRepository;
 import com.quickbite.repository.UserRepository;
+import com.quickbite.service.OrderLifecycleService.OrderActor;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -80,6 +81,7 @@ public class CheckoutService {
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final ServiceAreaService serviceAreaService;
     private final ApplicationEventPublisher eventPublisher;
+    private final OrderLifecycleService orderLifecycleService;
 
     public CheckoutService(
             UserRepository userRepository,
@@ -91,7 +93,8 @@ public class CheckoutService {
             OrderItemRepository orderItemRepository,
             OrderStatusHistoryRepository orderStatusHistoryRepository,
             ServiceAreaService serviceAreaService,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            OrderLifecycleService orderLifecycleService) {
 
         this.userRepository = userRepository;
         this.cartRepository = cartRepository;
@@ -103,6 +106,7 @@ public class CheckoutService {
         this.orderStatusHistoryRepository = orderStatusHistoryRepository;
         this.serviceAreaService = serviceAreaService;
         this.eventPublisher = eventPublisher;
+        this.orderLifecycleService = orderLifecycleService;
     }
 
     // --------------------------------------------------
@@ -210,6 +214,11 @@ public class CheckoutService {
                 && serviceable
                 && (cleanCoupon == null || couponResult.valid());
 
+        boolean busyMode = Boolean.TRUE.equals(restaurant.getBusyMode());
+        if (busyMode) {
+            warnings.add("Kitchen is busy. New orders can be placed, but acceptance may be delayed.");
+        }
+
         return new CheckoutPreviewResponse(
                 restaurant.getId(),
                 restaurant.getName(),
@@ -223,6 +232,10 @@ public class CheckoutService {
                 serviceable,
                 serviceArea.map(RestaurantServiceArea::getAreaName).orElse(null),
                 ready,
+                busyMode,
+                busyMode
+                        ? "Kitchen is busy. New orders can be placed, but acceptance may be delayed."
+                        : null,
                 subtotal,
                 deliveryFee,
                 couponResult.appliedCode(),
@@ -967,7 +980,8 @@ public class CheckoutService {
                 order.getCreatedAt(),
                 order.getUpdatedAt(),
                 itemDtos,
-                historyDtos
+                historyDtos,
+                orderLifecycleService.getPermittedActions(order, OrderActor.CUSTOMER)
         );
     }
 
@@ -1005,16 +1019,13 @@ public class CheckoutService {
                 order.getCreatedAt(),
                 order.getUpdatedAt(),
                 List.of(),
-                List.of()
+                List.of(),
+                orderLifecycleService.getPermittedActions(order, OrderActor.CUSTOMER)
         );
     }
 
     private boolean isKitchenQueued(Order order) {
-        if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.REJECTED) {
-            return false;
-        }
-        return order.getPaymentMethod() != PaymentMethod.SIMULATED_UPI
-                || order.getPaymentStatus() == PaymentStatus.SIMULATED_PAID;
+        return orderLifecycleService.isKitchenQueueEligible(order);
     }
 
     private record ItemEvaluationResult(

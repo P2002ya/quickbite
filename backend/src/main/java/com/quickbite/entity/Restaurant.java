@@ -90,6 +90,12 @@ public class Restaurant {
     @Column(name = "delivery_fee", nullable = false, precision = 10, scale = 2)
     private BigDecimal deliveryFee = BigDecimal.ZERO;
 
+    @Column(name = "active_order_capacity", nullable = false)
+    private Integer activeOrderCapacity = 10;
+
+    @Column(name = "busy_mode", nullable = false)
+    private Boolean busyMode = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -291,6 +297,22 @@ public class Restaurant {
 
     public void setDeliveryFee(BigDecimal deliveryFee) {
         this.deliveryFee = deliveryFee;
+    }
+
+    public Integer getActiveOrderCapacity() {
+        return activeOrderCapacity;
+    }
+
+    public void setActiveOrderCapacity(Integer activeOrderCapacity) {
+        this.activeOrderCapacity = activeOrderCapacity;
+    }
+
+    public Boolean getBusyMode() {
+        return busyMode;
+    }
+
+    public void setBusyMode(Boolean busyMode) {
+        this.busyMode = busyMode;
     }
 
     public LocalDateTime getCreatedAt() {

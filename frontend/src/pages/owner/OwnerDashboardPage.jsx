@@ -25,6 +25,7 @@ import {
 } from '../../api/restaurantApi'
 import { clearCsrfToken } from '../../api/csrfService'
 import useAuth from '../../hooks/useAuth'
+import KitchenCommandCenter from './KitchenCommandCenter'
 
 const emptyForm = {
   name: '',
@@ -600,6 +601,15 @@ function OwnerDashboardPage() {
             >
               Delivery PIN Codes ({serviceAreas.length})
             </button>
+            <button
+              type="button"
+              className={`btn ${
+                activeTab === 'KITCHEN' ? 'btn-warning fw-semibold' : 'btn-outline-secondary'
+              }`}
+              onClick={() => setActiveTab('KITCHEN')}
+            >
+              Kitchen Command Center
+            </button>
           </div>
         )}
 
@@ -1086,7 +1096,12 @@ function OwnerDashboardPage() {
                 </table>
               </div>
             )}
+
           </div>
+        )}
+
+        {hasRestaurant && activeTab === 'KITCHEN' && (
+          <KitchenCommandCenter restaurant={restaurant} />
         )}
       </div>
     </main>

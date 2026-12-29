@@ -51,7 +51,9 @@ public record RestaurantResponse(
 
         Boolean active,
 
-        String suspendedReason
+        String suspendedReason,
+
+        Boolean busyMode
 
 ) {
 }

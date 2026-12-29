@@ -3,6 +3,7 @@ package com.quickbite.dto.checkout;
 import com.quickbite.entity.OrderStatus;
 import com.quickbite.entity.PaymentMethod;
 import com.quickbite.entity.PaymentStatus;
+import com.quickbite.dto.order.PermittedActionResponse;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -39,7 +40,8 @@ public record OrderResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         List<OrderItemResponse> items,
-        List<OrderStatusHistoryResponse> statusHistory
+        List<OrderStatusHistoryResponse> statusHistory,
+        List<PermittedActionResponse> permittedActions
 ) {
     public record OrderItemResponse(
             Long id,

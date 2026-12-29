@@ -13,12 +13,22 @@ Seven-day target; no additional expenditure. Follow AGENTS.md. Detailed historic
 | 7 | Categories, Food Items & Search | Completed |
 | 8 | Shopping Cart & Intelligent Cart Guardian (+ Phase 8R Recovery) | Completed (`3473387`; manual browser check pending) |
 | 9 | Location Intelligence, Cart Serviceability, Profile, Saved Addresses & Account Recovery (`V4` 9A–9E) | **Completed (`9A–9E`)** |
-| 10 | Transactional Checkout, Payment Simulation & Retry, Instructions Snapshots & Coupons | **Implemented locally — browser verified; awaiting acceptance/commit** |
-| 11 | Smart Kitchen Operations & Real-Time Order Intelligence (`READY`, SSE/Polling, Support, Reviews, Reorder) | Pending |
+| 10 | Transactional Checkout, Payment Simulation & Retry, Instructions Snapshots & Coupons | **Completed (`4f72393`)** |
+| 11 | Smart Kitchen Operations & Real-Time Order Intelligence (`READY`, SSE/Polling, Support, Reviews, Reorder) | **11A verified; 11B verified; 11C verified awaiting acceptance; 11D–11H pending** |
 | 12 | Marketplace Control Center, Governance, Support Resolution & Audit Trail | Pending |
 | 13 | Premium UX, AI Meal Copilot, Optimization, Personalization & Business Intelligence (`13A–13G`) | Pending |
 | 14 | Automated Testing (Backend & Frontend), Security, Monitoring, AI Evaluation & CI | Pending |
 | 15 | Recruiter README, Tech Docs, Local/Free Deployment Review & Interview Readiness | Pending |
+
+### Phase 11 staged checklist (existing roadmap)
+- **11A — Order Lifecycle Foundation:** **VERIFIED** — centralized transition policy, actor permissions, payment eligibility, active queue filtering, owner read contracts, permitted-action contracts, pessimistic order locking, duplicate/terminal protection, and independent-transaction concurrency tests.
+- **11B — Smart Kitchen Dashboard:** **VERIFIED awaiting acceptance** — responsive command center, actual owner-specific counts/queues/history, order cards, elapsed time, dish/item/cooking summaries, on-demand detail modal, search/status/payment filters, sort/clear/refresh, disabled action explanations, loading/empty/error/retry states.
+- **11C — Restaurant Operations:** **VERIFIED awaiting acceptance** — action-specific accept/reject/start-preparation/ready APIs, persisted capacity/busy mode, exact boundary, concurrent last-slot protection, busy existing-work progression, reduced-capacity handling, paid-demo rejection policy block, interactive dashboard controls.
+- **11D — Real-Time Order Tracking:** Pending — secure SSE/polling fallback, ownership/session validation, after-commit events, reconnection/missed/out-of-order recovery, persisted timeline.
+- **11E — Delivery and Cancellation:** Pending — owner delivery progression, approved delivery confirmation, customer cancellation before acceptance, support routing, payment/coupon/cancellation handling.
+- **11F — Order Support and Smart Reorder:** Pending — order-specific support, current-price/availability/serviceability reorder, Cart Guardian integration.
+- **11G — Verified Reviews:** Pending — delivered eligibility, ownership, duplicate prevention, verified ratings.
+- **11H — Final Acceptance:** Pending — full regression/build/browser/responsive/accessibility/security/concurrency/database/docs.
 
 ## Seven-Day Development Schedule
 

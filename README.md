@@ -6,7 +6,7 @@ QuickBite is a multi-role Java full-stack food delivery marketplace (`Smart Meal
 
 ## Features and development status
 
-### Implemented (Phases 1–9 Complete; Phase 10 Local Browser-Verified)
+### Implemented (Phases 1–10 Complete)
 
 - **Three-Role Marketplace & Security:** `CUSTOMER`, `RESTAURANT_OWNER`, and `ADMIN` registration (`/register`, `/register-owner`), server-side HTTP session authentication, active-session & credential-change revocation (`ActiveUserSessionFilter`), BCrypt password hashing (strength 10), session-backed CSRF (`X-CSRF-TOKEN`), and role/ownership isolation.
 - **Secure Email Password Recovery (`Phase 9E`):** Enumeration-safe self-service reset (`/forgot-password`, `/reset-password?token=...`) for `CUSTOMER` and `RESTAURANT_OWNER` accounts using `32`-byte CSPRNG tokens stored hashed (`SHA-256`, `15`-min expiry, single use), bounded IP/account rate limiting, env-configured SMTP (`quickbite.mail.enabled`, `MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD`), and automatic invalidation of prior sessions via `password_updated_at`.
@@ -16,10 +16,11 @@ QuickBite is a multi-role Java full-stack food delivery marketplace (`Smart Meal
 - **Persistent Shopping Cart & Intelligent Cart Guardian:** Customer-scoped carts with `1..20` quantity validation, one-restaurant-per-cart conflict confirmation, changed-price and unavailable-item detection, same-restaurant replacement suggestions (`/api/cart/suggestions`, `/api/cart/items/{id}/replace`), floating cart clearance, and guest `+ Add -> Login <-> Register` intent preservation.
 - **Database Foundation (`V4` 16 Tables):** `users` (`password_updated_at`), `restaurants`, `categories`, `food_items`, `cart`, `cart_items`, `orders`, `order_items`, `restaurant_service_areas`, `order_status_history`, `favorites`, `reviews`, `coupons`, `coupon_redemptions`, `customer_addresses`, and `password_reset_tokens`.
 
-### Planned (Phase 11–15; Phase 10 Local)
+### Planned (Phases 11–15; 11C Local Verified)
 
-- **Phase 10:** Transactional checkout (address/instruction/coupon snapshots, COD & labelled simulated UPI) is implemented locally and browser verified, awaiting acceptance/commit.
-- **Phases 11–12:** Smart kitchen operations & real-time order lifecycle (`READY`, delivery confirmation, verified reviews, smart reorder, support workflow), and admin governance & audit trail.
+- **Phase 10:** Transactional checkout (address/instruction/coupon snapshots, COD & labelled simulated UPI) completed at `4f72393`.
+- **Phase 11A–11C:** Lifecycle foundation, Smart Kitchen Command Center, and restaurant operations (`accept/reject/start/ready`, persisted capacity/busy mode) are local and verified; 11C awaits acceptance.
+- **Phases 11D–12:** Real-time order lifecycle (`READY`, delivery confirmation, verified reviews, smart reorder, support workflow), and admin governance & audit trail.
 - **Phases 13–15:** Premium UX & Pune-first marketplace expansion (`13A–13B`), provider-independent AI Meal Copilot & deterministic `BigDecimal` meal optimization (`13C–13E`), DB-backed analytics & favorites (`13F–13G`), testing/CI (`14`), and final interview/demo delivery (`15`).
 ## Tech stack
 
@@ -178,14 +179,14 @@ Latest recorded Phase 9 verification (`9E` complete) on `quickbite_test_db`: **1
 | 1–7 | Initialization through Categories, Food Items & Search | Completed |
 | 8 / 8R | Shopping Cart, Intelligent Cart Guardian & Recovery | Completed |
 | 9 | Location Intelligence, Cart Serviceability, Profile, Addresses & Password Reset (`9A–9E`) | Completed |
-| 10–12 | Checkout/Payment Simulation, Kitchen Ops/Live Orders & Admin Control | Phase 10 local browser-verified; 11–12 pending |
+| 10–12 | Checkout/Payment Simulation, Kitchen Ops/Live Orders & Admin Control | Phase 10 completed; 11A–11C local verified; 11D–12 pending |
 | 13–15 | UX, AI Meal Copilot, Optimization, Analytics, Testing/CI & Delivery | Pending |
 
 Detailed phase & subphase breakdown (`13A–13G`): [DEVELOPMENT-ROADMAP.md](docs/DEVELOPMENT-ROADMAP.md). No paid services or external commercial APIs are used.
 
 ## Known limitations
 
-Profile saved addresses UI, Forgot Password recovery, cart-level PIN serviceability enforcement, kitchen order lifecycle, admin analytics, AI Meal Copilot, automated frontend tests (`frontend/package.json`), and headless browser DOM automation remain pending across Phases 9–14. Phase 10 transactional checkout is local, browser verified, and awaiting acceptance/commit. Never commit passwords, reset tokens, or real customer data.
+Profile saved addresses UI, Forgot Password recovery, cart-level PIN serviceability enforcement, kitchen order lifecycle, admin analytics, AI Meal Copilot, automated frontend tests (`frontend/package.json`), and headless browser DOM automation remain pending across Phases 9–14. Phase 10 transactional checkout is completed at `4f72393`. Never commit passwords, reset tokens, or real customer data.
 
 ## Project documentation
 

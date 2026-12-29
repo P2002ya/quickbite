@@ -1,12 +1,12 @@
 # QuickBite — Architecture Overview
 
 <!-- QB-CURRENT-START -->
-**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter` + credential-timestamp revocation) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4`). **Phase 9 (`9A–9E`)** completed (location discovery, cart serviceability, profile & saved addresses CRUD, and rate-limited password recovery); **Phase 10** (transactional checkout, COD/demo UPI, retry/cancel, coupons, instructions, receipts) is implemented locally and browser verified, awaiting acceptance/commit.
+**Current architecture checkpoint:** React 19 (`LocationContext`, `CartContext`, `AuthContext`) → Axios → Spring Security (`ActiveUserSessionFilter` + credential-timestamp revocation) → REST Controller → Service → Spring Data JPA Repository → Hibernate (`ddl-auto=validate`) → MySQL 8 (`16` tables via `V4` + V6 operational columns). **Phase 9 (`9A–9E`)** completed; **Phase 10** completed at `4f72393`; **Phase 11A** verified; **Phase 11B** verified; **Phase 11C** Smart Kitchen Operations verified awaiting acceptance.
 <!-- QB-CURRENT-END -->
 
 **Last updated:** 2026-12-27 (Phase 9 Complete)
-**Status:** Phases 1–9 (`9A–9E`) completed; Phases 10–15 pending.
-**Next phase:** Phase 11 — Smart Kitchen Operations & Real-Time Order Intelligence. Start only after Phase 10 acceptance and explicit approval.
+**Status:** Phases 1–10 completed; Phase 11A verified; Phase 11B verified; Phase 11C verified awaiting acceptance; 11D–11H and Phases 12–15 pending.
+**Next phase:** Phase 11D — Real-Time Order Tracking. Start only after user acceptance of Phase 11C.
 
 ## 1. High-Level Layered Architecture
 

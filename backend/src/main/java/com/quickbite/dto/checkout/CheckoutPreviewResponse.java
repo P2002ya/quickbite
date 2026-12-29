@@ -21,6 +21,8 @@ public record CheckoutPreviewResponse(
         boolean locationServiceable,
         String serviceAreaName,
         boolean checkoutReady,
+        boolean busyMode,
+        String busyMessage,
         BigDecimal subtotalAmount,
         BigDecimal deliveryFeeAmount,
         String appliedCouponCode,
