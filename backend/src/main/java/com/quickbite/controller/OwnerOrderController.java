@@ -103,6 +103,28 @@ public class OwnerOrderController {
         ));
     }
 
+    @PostMapping("/{orderId}/out-for-delivery")
+    public ResponseEntity<ApiResponse<OwnerOrderResponse>> markOutForDelivery(
+            @PathVariable Long orderId,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Order marked out for delivery",
+                HttpStatus.OK.value(),
+                orderLifecycleService.markOutForDelivery(authentication.getName(), orderId)
+        ));
+    }
+
+    @PostMapping("/{orderId}/delivered")
+    public ResponseEntity<ApiResponse<OwnerOrderResponse>> confirmDelivered(
+            @PathVariable Long orderId,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Delivery confirmed",
+                HttpStatus.OK.value(),
+                orderLifecycleService.confirmDelivered(authentication.getName(), orderId)
+        ));
+    }
+
     @GetMapping("/operations")
     public ResponseEntity<ApiResponse<RestaurantOperationsResponse>> getOperations(
             Authentication authentication) {

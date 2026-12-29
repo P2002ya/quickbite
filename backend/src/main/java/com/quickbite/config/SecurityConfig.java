@@ -182,6 +182,11 @@ public class SecurityConfig {
                     "/api/food-items/**"
                 ).permitAll()
 
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/orders/*/events"
+                ).permitAll()
+
                 .requestMatchers("/api/owner/**")
                     .hasRole("RESTAURANT_OWNER")
 

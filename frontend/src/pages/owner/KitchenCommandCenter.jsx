@@ -23,6 +23,8 @@ import {
   getOwnerOrders,
   getRestaurantOperations,
   markOwnerOrderReady,
+  markOwnerOutForDelivery,
+  confirmOwnerDelivery,
   rejectOwnerOrder,
   startOwnerPreparation,
   updateKitchenBusyMode,
@@ -111,6 +113,16 @@ function KitchenOrderCard({ order, selected, onSelect, onAction, acting }) {
         <span className="small">{elapsed(order.createdAt)}</span>
         {order.waitingForAcceptanceMinutes != null && order.status === 'PLACED' && (
           <span className="small qb-text-muted">· Waiting {order.waitingForAcceptanceMinutes}m</span>
+        )}
+        {order.status === 'READY' && order.permittedActions?.find(a => a.action === 'MARK_OUT_FOR_DELIVERY')?.enabled && (
+          <Button type="button" fullWidth disabled={acting} onClick={() => onAction(order.id, 'MARK_OUT_FOR_DELIVERY')}>
+            Mark out for delivery
+          </Button>
+        )}
+        {order.status === 'OUT_FOR_DELIVERY' && order.permittedActions?.find(a => a.action === 'MARK_DELIVERED')?.enabled && (
+          <Button type="button" fullWidth disabled={acting} onClick={() => onAction(order.id, 'MARK_DELIVERED')}>
+            Confirm delivered
+          </Button>
         )}
         {order.preparationElapsedMinutes != null && (
           <span className="small qb-text-muted">· Preparing {order.preparationElapsedMinutes}m</span>
@@ -385,6 +397,8 @@ function KitchenCommandCenter({ restaurant }) {
       if (action === 'ACCEPT') response = await acceptOwnerOrder(id)
       if (action === 'MARK_PREPARING') response = await startOwnerPreparation(id)
       if (action === 'MARK_READY') response = await markOwnerOrderReady(id)
+      if (action === 'MARK_OUT_FOR_DELIVERY') response = await markOwnerOutForDelivery(id)
+      if (action === 'MARK_DELIVERED') response = await confirmOwnerDelivery(id)
       if (response?.success) {
         setActionSuccess(response.message || 'Order updated.')
         await loadOrders()

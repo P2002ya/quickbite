@@ -34,6 +34,8 @@ public record OrderResponse(
         PaymentStatus paymentStatus,
         String paymentReference,
         String paymentFailureReason,
+        String paymentReversalReference,
+        LocalDateTime paymentReversalAt,
         boolean kitchenQueued,
         boolean paymentActionRequired,
         boolean idempotentReplay,

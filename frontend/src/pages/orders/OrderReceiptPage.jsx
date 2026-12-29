@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -13,6 +13,7 @@ import Button from '../../components/common/Button'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
 import {
   cancelUnpaidOrder,
+  cancelBeforeAcceptance,
   getOrderReceipt,
   retryOrderPayment,
 } from '../../api/checkoutApi'
@@ -49,9 +50,12 @@ function OrderReceiptPage() {
     type: location.state?.paymentRecovery ? 'warning' : '',
     message: location.state?.message || '',
   })
+  const [liveState, setLiveState] = useState('connecting')
+  const [cancelConfirm, setCancelConfirm] = useState(false)
+  const seenEventIds = useRef(new Set())
 
-  const loadReceipt = useCallback(async () => {
-    setLoading(true)
+  const loadReceipt = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const response = await getOrderReceipt(orderId)
       if (response?.success && response.data) {
@@ -67,13 +71,55 @@ function OrderReceiptPage() {
         message: extractError(error, 'Unable to load order receipt.'),
       })
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [orderId])
 
   useEffect(() => {
     loadReceipt()
   }, [loadReceipt])
+
+  useEffect(() => {
+    let eventSource
+    let fallbackInterval
+    const startFallback = () => {
+      if (fallbackInterval) return
+      setLiveState('polling')
+      fallbackInterval = window.setInterval(() => loadReceipt(true), 10000)
+    }
+    const handleStatus = (event) => {
+      try {
+        const payload = JSON.parse(event.data)
+        if (seenEventIds.current.has(payload.eventId)) return
+        seenEventIds.current.add(payload.eventId)
+        setOrder((current) => current ? {
+          ...current,
+          status: payload.status,
+          updatedAt: payload.updatedAt,
+        } : current)
+        loadReceipt(true)
+      } catch {
+        startFallback()
+      }
+    }
+    eventSource = new EventSource(
+      `http://localhost:8080/api/orders/${orderId}/events`,
+      { withCredentials: true }
+    )
+    eventSource.addEventListener('order-status', handleStatus)
+    eventSource.onopen = () => {
+      setLiveState('live')
+      if (fallbackInterval) {
+        window.clearInterval(fallbackInterval)
+        fallbackInterval = null
+      }
+    }
+    eventSource.onerror = startFallback
+    return () => {
+      eventSource.close()
+      if (fallbackInterval) window.clearInterval(fallbackInterval)
+    }
+  }, [orderId, loadReceipt])
 
   async function handleRetry() {
     if (acting || !order) return
@@ -113,10 +159,36 @@ function OrderReceiptPage() {
           message: response.message || 'Unpaid attempt cancelled. Cart preserved.',
         })
       }
+
     } catch (error) {
       setAlert({
         type: 'error',
         message: extractError(error, 'Unable to cancel unpaid order.'),
+      })
+    } finally {
+      setActing(false)
+    }
+
+  }
+
+  async function handleCancelBeforeAcceptance() {
+    if (acting || !order) return
+    setActing(true)
+    setCancelConfirm(false)
+    setAlert({ type: '', message: '' })
+    try {
+      const response = await cancelBeforeAcceptance(order.id)
+      if (response?.success && response.data) {
+        setOrder(response.data)
+        setAlert({
+          type: 'success',
+          message: response.message || 'Order cancelled before restaurant acceptance.',
+        })
+      }
+    } catch (error) {
+      setAlert({
+        type: 'error',
+        message: extractError(error, 'Unable to cancel order.'),
       })
     } finally {
       setActing(false)
@@ -177,6 +249,10 @@ function OrderReceiptPage() {
           </div>
         )}
 
+        <div className="small qb-text-muted mb-3">
+          Live updates: {liveState === 'live' ? 'Connected' : liveState === 'polling' ? 'Polling fallback active' : 'Connecting'}
+        </div>
+
         {order.paymentActionRequired && (
           <section className="qb-card mb-4 border border-warning">
             <div className="d-flex align-items-start gap-2 mb-3">
@@ -233,6 +309,41 @@ function OrderReceiptPage() {
               </Button>
             </div>
           </section>
+        )}
+
+        {order.status === 'PLACED'
+          && (order.paymentMethod === 'COD' || order.paymentStatus === 'SIMULATED_PAID') && (
+          <section className="qb-card mb-4 border border-danger-subtle">
+            <h2 className="h5 mb-2">Cancel before restaurant acceptance</h2>
+            <p className="small qb-text-muted mb-3">
+              Cancellation is available while the order is still incoming. Paid demo orders receive a simulated reversal reference; no real money is refunded.
+            </p>
+            <Button type="button" variant="outline" disabled={acting} onClick={() => setCancelConfirm(true)}>
+              Cancel order
+            </Button>
+          </section>
+        )}
+
+        {cancelConfirm && (
+          <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="cancelBeforeAcceptanceTitle" style={{ background: 'rgba(15,23,42,.55)' }}>
+            <div className="modal-dialog modal-dialog-centered">
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h2 id="cancelBeforeAcceptanceTitle" className="modal-title h5">Cancel order #{order.id}?</h2>
+                </div>
+                <div className="modal-body">
+                  <p className="mb-2">The restaurant has not accepted this order yet.</p>
+                  <p className="small qb-text-muted mb-0">
+                    Coupon eligibility will be restored. Paid demo orders receive a simulated reversal reference; no real refund is created.
+                  </p>
+                </div>
+                <div className="modal-footer">
+                  <Button type="button" variant="outline" disabled={acting} onClick={() => setCancelConfirm(false)}>Keep order</Button>
+                  <Button type="button" disabled={acting} onClick={handleCancelBeforeAcceptance}>Confirm cancellation</Button>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="row g-4">
@@ -316,6 +427,16 @@ function OrderReceiptPage() {
                 <div className="small mb-2">
                   <span className="qb-text-muted">Reference: </span>
                   <strong>{order.paymentReference}</strong>
+                </div>
+              )}
+              {order.paymentReversalReference && (
+                <div className="small mb-2">
+                  <span className="qb-text-muted">Simulated reversal: </span>
+                  <strong>{order.paymentReversalReference}</strong>
+                  {order.paymentReversalAt && (
+                    <span className="d-block qb-text-muted">{formatDate(order.paymentReversalAt)}</span>
+                  )}
+                  <span className="d-block qb-text-muted">No real refund was created.</span>
                 </div>
               )}
               <div className="small">

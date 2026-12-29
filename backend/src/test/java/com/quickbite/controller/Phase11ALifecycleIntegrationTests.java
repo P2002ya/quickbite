@@ -4,6 +4,9 @@ import com.quickbite.dto.order.OrderLifecycleAction;
 import com.quickbite.dto.order.OwnerOrderResponse;
 import com.quickbite.dto.order.PermittedActionResponse;
 import com.quickbite.entity.ApprovalStatus;
+import com.quickbite.entity.Coupon;
+import com.quickbite.entity.CouponRedemption;
+import com.quickbite.entity.DiscountType;
 import com.quickbite.entity.Order;
 import com.quickbite.entity.OrderStatus;
 import com.quickbite.entity.OrderStatusHistory;
@@ -16,6 +19,8 @@ import com.quickbite.exception.BadRequestException;
 import com.quickbite.exception.ResourceNotFoundException;
 import com.quickbite.repository.OrderRepository;
 import com.quickbite.repository.OrderStatusHistoryRepository;
+import com.quickbite.repository.CouponRepository;
+import com.quickbite.repository.CouponRedemptionRepository;
 import com.quickbite.repository.RestaurantRepository;
 import com.quickbite.repository.UserRepository;
 import com.quickbite.service.OrderLifecycleService;
@@ -58,6 +63,8 @@ class Phase11ALifecycleIntegrationTests {
     @Autowired private RestaurantRepository restaurants;
     @Autowired private OrderRepository orders;
     @Autowired private OrderStatusHistoryRepository history;
+    @Autowired private CouponRepository coupons;
+    @Autowired private CouponRedemptionRepository couponRedemptions;
     @Autowired private OrderLifecycleService lifecycle;
     @Autowired private TransactionTemplate transactionTemplate;
 
@@ -461,5 +468,49 @@ class Phase11ALifecycleIntegrationTests {
         assertTrue(detail.preparationElapsedMinutes() >= 40);
         assertTrue(detail.needsAttention());
         assertTrue(detail.attentionReason().contains("30-minute"));
+    }
+
+    @Test
+    void paidDemoCancellationRestoresCouponAndCreatesReversalReference() {
+        Fixture f = fixture();
+        Coupon coupon = new Coupon();
+        coupon.setCode("CANCEL-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+        coupon.setDiscountType(DiscountType.FIXED);
+        coupon.setDiscountValue(new BigDecimal("10.00"));
+        coupon.setMinOrderAmount(BigDecimal.ZERO);
+        coupon.setValidFrom(LocalDateTime.now().minusDays(1));
+        coupon.setValidUntil(LocalDateTime.now().plusDays(1));
+        coupon.setTimesUsed(1);
+        coupon = coupons.saveAndFlush(coupon);
+
+        Order o = order(f, OrderStatus.PLACED, PaymentMethod.SIMULATED_UPI,
+                PaymentStatus.SIMULATED_PAID);
+        o.setCouponCodeSnapshot(coupon.getCode());
+        o = orders.saveAndFlush(o);
+        couponRedemptions.saveAndFlush(new CouponRedemption(coupon, f.customer(), o, new BigDecimal("10.00")));
+
+        lifecycle.cancelBeforeAcceptance(f.customer().getEmail(), o.getId());
+        Order saved = orders.findById(o.getId()).orElseThrow();
+        assertEquals(OrderStatus.CANCELLED, saved.getStatus());
+        assertNotNull(saved.getPaymentReversalReference());
+        assertNotNull(saved.getPaymentReversalAt());
+        assertFalse(couponRedemptions.existsByOrder_Id(o.getId()));
+        assertEquals(0, coupons.findById(coupon.getId()).orElseThrow().getTimesUsed());
+    }
+
+    @Test
+    void deliveryProgressionReleasesCapacityAndDuplicateDeliveryIsSafe() {
+        Fixture f = fixture();
+        lifecycle.updateCapacity(f.owner().getEmail(), 1);
+        Order o = order(f, OrderStatus.PLACED, PaymentMethod.COD, PaymentStatus.PENDING);
+        lifecycle.acceptOrder(f.owner().getEmail(), o.getId());
+        lifecycle.startPreparation(f.owner().getEmail(), o.getId());
+        lifecycle.markReady(f.owner().getEmail(), o.getId());
+        lifecycle.markOutForDelivery(f.owner().getEmail(), o.getId());
+        assertEquals(0, lifecycle.getOperations(f.owner().getEmail()).activeOrderCount());
+        lifecycle.confirmDelivered(f.owner().getEmail(), o.getId());
+        lifecycle.confirmDelivered(f.owner().getEmail(), o.getId());
+        assertEquals(OrderStatus.DELIVERED, orders.findById(o.getId()).orElseThrow().getStatus());
+        assertEquals(5, history.findByOrder_IdOrderByCreatedAtAsc(o.getId()).size());
     }
 }

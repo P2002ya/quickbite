@@ -3,9 +3,12 @@ package com.quickbite.service;
 import com.quickbite.dto.checkout.OrderResponse;
 import com.quickbite.dto.order.OrderLifecycleAction;
 import com.quickbite.dto.order.OwnerOrderResponse;
+import com.quickbite.dto.order.OrderStatusChangedEvent;
 import com.quickbite.dto.order.PermittedActionResponse;
 import com.quickbite.dto.order.RestaurantOperationsResponse;
 import com.quickbite.entity.Order;
+import com.quickbite.entity.Coupon;
+import com.quickbite.entity.CouponRedemption;
 import com.quickbite.entity.OrderItem;
 import com.quickbite.entity.OrderStatus;
 import com.quickbite.entity.OrderStatusHistory;
@@ -18,12 +21,17 @@ import com.quickbite.exception.BadRequestException;
 import com.quickbite.exception.ResourceNotFoundException;
 import com.quickbite.repository.OrderRepository;
 import com.quickbite.repository.OrderStatusHistoryRepository;
+import com.quickbite.repository.CouponRepository;
+import com.quickbite.repository.CouponRedemptionRepository;
 import com.quickbite.repository.RestaurantRepository;
 import com.quickbite.repository.UserRepository;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -32,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -51,16 +60,25 @@ public class OrderLifecycleService {
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final RestaurantRepository restaurantRepository;
     private final UserRepository userRepository;
+    private final CouponRepository couponRepository;
+    private final CouponRedemptionRepository couponRedemptionRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderLifecycleService(
             OrderRepository orderRepository,
             OrderStatusHistoryRepository orderStatusHistoryRepository,
             RestaurantRepository restaurantRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            CouponRepository couponRepository,
+            CouponRedemptionRepository couponRedemptionRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.orderStatusHistoryRepository = orderStatusHistoryRepository;
         this.restaurantRepository = restaurantRepository;
         this.userRepository = userRepository;
+        this.couponRepository = couponRepository;
+        this.couponRedemptionRepository = couponRedemptionRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -243,6 +261,64 @@ public class OrderLifecycleService {
             return toOwnerDetail(order, orderRepository.countActiveKitchenWorkload(order.getRestaurant().getId()));
         }
 
+        @Transactional
+        public OwnerOrderResponse markOutForDelivery(String email, Long orderId) {
+            if (orderId == null || orderId <= 0) {
+                throw new BadRequestException("Order ID must be a positive number");
+            }
+            User owner = findActiveUser(email, Role.RESTAURANT_OWNER);
+            Order order = orderRepository.findByIdAndRestaurantOwnerIdForUpdate(orderId, owner.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+            if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
+                return toOwnerDetail(order, orderRepository.countActiveKitchenWorkload(order.getRestaurant().getId()));
+            }
+            validateOwnerTransition(order, OrderStatus.OUT_FOR_DELIVERY);
+            persistTransition(order, OrderStatus.OUT_FOR_DELIVERY, owner, "Order marked out for delivery.");
+            return toOwnerDetail(order, orderRepository.countActiveKitchenWorkload(order.getRestaurant().getId()));
+        }
+
+        @Transactional
+        public OwnerOrderResponse confirmDelivered(String email, Long orderId) {
+            if (orderId == null || orderId <= 0) {
+                throw new BadRequestException("Order ID must be a positive number");
+            }
+            User owner = findActiveUser(email, Role.RESTAURANT_OWNER);
+            Order order = orderRepository.findByIdAndRestaurantOwnerIdForUpdate(orderId, owner.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+            if (order.getStatus() == OrderStatus.DELIVERED) {
+                return toOwnerDetail(order, orderRepository.countActiveKitchenWorkload(order.getRestaurant().getId()));
+            }
+            validateOwnerTransition(order, OrderStatus.DELIVERED);
+            persistTransition(order, OrderStatus.DELIVERED, owner, "Delivery confirmed.");
+            return toOwnerDetail(order, orderRepository.countActiveKitchenWorkload(order.getRestaurant().getId()));
+        }
+
+        @Transactional
+        public Order cancelBeforeAcceptance(String customerEmail, Long orderId) {
+            if (orderId == null || orderId <= 0) {
+                throw new BadRequestException("Order ID must be a positive number");
+            }
+            User customer = findActiveUserForUpdate(customerEmail, Role.CUSTOMER);
+            Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, customer.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+            if (order.getStatus() != OrderStatus.PLACED) {
+                throw new BadRequestException("Only incoming orders can be cancelled before restaurant acceptance.");
+            }
+            if (order.getPaymentMethod() == PaymentMethod.SIMULATED_UPI
+                    && order.getPaymentStatus() != PaymentStatus.SIMULATED_PAID) {
+                throw new BadRequestException("This unpaid demo attempt must use payment cancellation.");
+            }
+            restoreCouponEligibility(order);
+            if (order.getPaymentMethod() == PaymentMethod.SIMULATED_UPI
+                    && order.getPaymentStatus() == PaymentStatus.SIMULATED_PAID) {
+                order.setPaymentReversalReference("SIM-REV-" + UUID.randomUUID().toString().replace("-", "").substring(0, 24));
+                order.setPaymentReversalAt(LocalDateTime.now());
+            }
+            persistTransition(order, OrderStatus.CANCELLED, customer,
+                    "Customer cancelled before restaurant acceptance.");
+            return order;
+        }
+
         public RestaurantOperationsResponse getOperations(String email) {
             User owner = findActiveUser(email, Role.RESTAURANT_OWNER);
             Restaurant restaurant = restaurantRepository.findByOwner_Id(owner.getId())
@@ -394,15 +470,15 @@ public class OrderLifecycleService {
         if (order.getStatus() == OrderStatus.READY) {
             return List.of(new PermittedActionResponse(
                     OrderLifecycleAction.MARK_OUT_FOR_DELIVERY,
-                    false,
-                    "Delivery progression is available in Phase 11E."
+                    paymentEligible,
+                    paymentEligible ? null : "Payment is not eligible for kitchen processing."
             ));
         }
         if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
             return List.of(new PermittedActionResponse(
                     OrderLifecycleAction.MARK_DELIVERED,
-                    false,
-                    "Delivery confirmation is available in Phase 11E."
+                        paymentEligible,
+                        paymentEligible ? null : "Payment is not eligible for kitchen processing."
             ));
         }
         return List.of();
@@ -470,7 +546,31 @@ public class OrderLifecycleService {
                         ? "Order lifecycle transition from " + previous + " to " + target + "."
                         : note.strip()
         ));
+        publishAfterCommit(order, "STATUS_CHANGED");
         return saved;
+    }
+
+    private void publishAfterCommit(Order order, String action) {
+        OrderStatusChangedEvent event = new OrderStatusChangedEvent(
+                UUID.randomUUID().toString(),
+                order.getId(),
+                order.getUser().getId(),
+                order.getStatus(),
+                order.getUpdatedAt(),
+                action
+        );
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            eventPublisher.publishEvent(event);
+                        }
+                    }
+            );
+        } else {
+            eventPublisher.publishEvent(event);
+        }
     }
 
     private User findActiveUser(String email, Role expectedRole) {
@@ -483,6 +583,35 @@ public class OrderLifecycleService {
             throw new AccessDeniedException("Access denied");
         }
         return user;
+    }
+
+    private User findActiveUserForUpdate(String email, Role expectedRole) {
+        if (email == null || email.isBlank()) {
+            throw new AccessDeniedException("Authentication required");
+        }
+        User user = userRepository.findByEmailForUpdate(email.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!Boolean.TRUE.equals(user.getActive()) || user.getRole() != expectedRole) {
+            throw new AccessDeniedException("Access denied");
+        }
+        return user;
+    }
+
+    private void restoreCouponEligibility(Order order) {
+        if (order.getCouponCodeSnapshot() == null) {
+            return;
+        }
+        CouponRedemption redemption = couponRedemptionRepository.findByOrder_Id(order.getId())
+                .orElse(null);
+        if (redemption == null) {
+            return;
+        }
+        Coupon coupon = couponRepository.findByCodeIgnoreCaseForUpdate(order.getCouponCodeSnapshot())
+                .orElseThrow(() -> new ResourceNotFoundException("Coupon not found"));
+        couponRedemptionRepository.delete(redemption);
+        couponRedemptionRepository.flush();
+        coupon.setTimesUsed(Math.max(0, coupon.getTimesUsed() - 1));
+        couponRepository.saveAndFlush(coupon);
     }
 
     private OwnerOrderResponse toOwnerSummary(

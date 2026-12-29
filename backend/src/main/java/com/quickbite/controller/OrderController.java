@@ -4,13 +4,19 @@ import com.quickbite.dto.checkout.OrderResponse;
 import com.quickbite.dto.checkout.RetryPaymentRequest;
 import com.quickbite.response.ApiResponse;
 import com.quickbite.service.CheckoutService;
+import com.quickbite.service.OrderEventService;
+import com.quickbite.service.OrderLifecycleService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.http.MediaType;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
 
@@ -22,9 +28,14 @@ import java.util.List;
 public class OrderController {
 
     private final CheckoutService checkoutService;
+    private final OrderEventService orderEventService;
+    private final OrderLifecycleService orderLifecycleService;
 
-    public OrderController(CheckoutService checkoutService) {
+    public OrderController(CheckoutService checkoutService, OrderEventService orderEventService,
+                           OrderLifecycleService orderLifecycleService) {
         this.checkoutService = checkoutService;
+        this.orderEventService = orderEventService;
+        this.orderLifecycleService = orderLifecycleService;
     }
 
     @GetMapping
@@ -50,6 +61,16 @@ public class OrderController {
                         checkoutService.getCustomerOrderReceipt(authentication.getName(), orderId)
                 )
         );
+    }
+
+    @GetMapping(value = "/{orderId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamOrderEvents(
+            @PathVariable Long orderId,
+            Authentication authentication) {
+        if (authentication == null) {
+            throw new AccessDeniedException("Authentication required");
+        }
+        return orderEventService.subscribe(authentication.getName(), orderId);
     }
 
     @PostMapping("/{orderId}/retry-payment")
@@ -79,5 +100,18 @@ public class OrderController {
                         cancelled
                 )
         );
+    }
+
+    @PostMapping("/{orderId}/cancel-before-acceptance")
+    public ResponseEntity<ApiResponse<OrderResponse>> cancelBeforeAcceptance(
+            @PathVariable Long orderId,
+            Authentication authentication) {
+        orderLifecycleService.cancelBeforeAcceptance(authentication.getName(), orderId);
+        OrderResponse receipt = checkoutService.getCustomerOrderReceipt(authentication.getName(), orderId);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Order cancelled before restaurant acceptance.",
+                HttpStatus.OK.value(),
+                receipt
+        ));
     }
 }

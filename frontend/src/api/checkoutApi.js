@@ -68,3 +68,13 @@ export async function cancelUnpaidOrder(orderId) {
   )
   return response.data
 }
+
+export async function cancelBeforeAcceptance(orderId) {
+  const headers = await getCsrfHeaders()
+  const response = await axiosClient.post(
+    `/orders/${orderId}/cancel-before-acceptance`,
+    {},
+    { headers }
+  )
+  return response.data
+}

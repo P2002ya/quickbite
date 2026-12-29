@@ -143,6 +143,8 @@ CREATE TABLE IF NOT EXISTS orders (
     payment_status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     payment_reference VARCHAR(64) NULL,
     payment_failure_reason VARCHAR(255) NULL,
+    payment_reversal_reference VARCHAR(64) NULL,
+    payment_reversal_at DATETIME(6) NULL,
     version BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),

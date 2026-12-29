@@ -33,6 +33,14 @@ export function markOwnerOrderReady(orderId) {
   return ownerPost(`/owner/orders/${orderId}/ready`)
 }
 
+export function markOwnerOutForDelivery(orderId) {
+  return ownerPost(`/owner/orders/${orderId}/out-for-delivery`)
+}
+
+export function confirmOwnerDelivery(orderId) {
+  return ownerPost(`/owner/orders/${orderId}/delivered`)
+}
+
 export async function getRestaurantOperations() {
   const response = await axiosClient.get('/owner/orders/operations')
   return response.data

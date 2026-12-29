@@ -109,6 +109,12 @@ public class Order {
     @Column(name = "payment_failure_reason", length = 255)
     private String paymentFailureReason;
 
+    @Column(name = "payment_reversal_reference", length = 64)
+    private String paymentReversalReference;
+
+    @Column(name = "payment_reversal_at")
+    private LocalDateTime paymentReversalAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version = 0L;
@@ -352,6 +358,22 @@ public class Order {
 
     public void setPaymentFailureReason(String paymentFailureReason) {
         this.paymentFailureReason = paymentFailureReason;
+    }
+
+    public String getPaymentReversalReference() {
+        return paymentReversalReference;
+    }
+
+    public void setPaymentReversalReference(String paymentReversalReference) {
+        this.paymentReversalReference = paymentReversalReference;
+    }
+
+    public LocalDateTime getPaymentReversalAt() {
+        return paymentReversalAt;
+    }
+
+    public void setPaymentReversalAt(LocalDateTime paymentReversalAt) {
+        this.paymentReversalAt = paymentReversalAt;
     }
 
     public Long getVersion() {
