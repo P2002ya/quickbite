@@ -467,16 +467,20 @@ function CartPage() {
                   </p>
                 )}
 
-                <Button
-                  type="button"
-                  variant="primary"
-                  className="w-100 mb-2"
-                  disabled
-                >
-                  Checkout Available Soon
-                </Button>
+                {cart.checkoutReady && !locationMissing && !locationBlocked ? (
+                  <Link
+                    to="/checkout"
+                    className="qb-btn qb-btn-primary w-100 mb-2 text-decoration-none text-center"
+                  >
+                    Proceed to Checkout
+                  </Link>
+                ) : (
+                  <Button type="button" variant="primary" className="w-100 mb-2" disabled>
+                    Proceed to Checkout
+                  </Button>
+                )}
                 <p className="small qb-text-muted text-center mb-3">
-                  Your validated cart is saved. Delivery address selection and order placement will open shortly.
+                  Choose a saved delivery address, apply coupons, and place COD or simulated UPI orders.
                 </p>
 
                 <Link

@@ -83,6 +83,12 @@ public class Order {
     @Column(name = "delivery_pin_code", nullable = false, length = 10)
     private String deliveryPinCode;
 
+    @Column(name = "cooking_instructions", length = 300)
+    private String cookingInstructions;
+
+    @Column(name = "delivery_instructions", length = 300)
+    private String deliveryInstructions;
+
     @Column(name = "delivery_confirmed", nullable = false)
     private Boolean deliveryConfirmed = false;
 
@@ -96,6 +102,12 @@ public class Order {
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 30)
     private PaymentStatus paymentStatus = PaymentStatus.PENDING;
+
+    @Column(name = "payment_reference", length = 64)
+    private String paymentReference;
+
+    @Column(name = "payment_failure_reason", length = 255)
+    private String paymentFailureReason;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -278,6 +290,22 @@ public class Order {
         this.deliveryPinCode = deliveryPinCode;
     }
 
+    public String getCookingInstructions() {
+        return cookingInstructions;
+    }
+
+    public void setCookingInstructions(String cookingInstructions) {
+        this.cookingInstructions = cookingInstructions;
+    }
+
+    public String getDeliveryInstructions() {
+        return deliveryInstructions;
+    }
+
+    public void setDeliveryInstructions(String deliveryInstructions) {
+        this.deliveryInstructions = deliveryInstructions;
+    }
+
     public Boolean getDeliveryConfirmed() {
         return deliveryConfirmed;
     }
@@ -308,6 +336,22 @@ public class Order {
 
     public void setPaymentStatus(PaymentStatus paymentStatus) {
         this.paymentStatus = paymentStatus;
+    }
+
+    public String getPaymentReference() {
+        return paymentReference;
+    }
+
+    public void setPaymentReference(String paymentReference) {
+        this.paymentReference = paymentReference;
+    }
+
+    public String getPaymentFailureReason() {
+        return paymentFailureReason;
+    }
+
+    public void setPaymentFailureReason(String paymentFailureReason) {
+        this.paymentFailureReason = paymentFailureReason;
     }
 
     public Long getVersion() {

@@ -7,7 +7,16 @@ export function shouldShowFloatingCart(pathname, isAuthenticated, isCustomer, ca
   if (!isAuthenticated || !isCustomer || cartCount <= 0) {
     return false
   }
-  return pathname !== '/cart' && pathname !== '/checkout'
+  if (pathname === '/cart' || pathname === '/checkout') {
+    return false
+  }
+  if (pathname === '/orders' || pathname.startsWith('/orders/')) {
+    return false
+  }
+  if (pathname === '/profile') {
+    return false
+  }
+  return true
 }
 
 function FloatingCartBar() {

@@ -10,6 +10,10 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 import CustomerHome from '../pages/customer/CustomerHome'
 import ProfilePage from '../pages/customer/ProfilePage'
 import CartPage from '../pages/cart/CartPage'
+import CheckoutPage from '../pages/checkout/CheckoutPage'
+import OrderConfirmationPage from '../pages/orders/OrderConfirmationPage'
+import OrderHistoryPage from '../pages/orders/OrderHistoryPage'
+import OrderReceiptPage from '../pages/orders/OrderReceiptPage'
 import AdminHome from '../pages/admin/AdminHome'
 import OwnerDashboardPage from '../pages/owner/OwnerDashboardPage'
 
@@ -111,6 +115,42 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['CUSTOMER']}>
             <CartPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/checkout"
+        element={
+          <ProtectedRoute allowedRoles={['CUSTOMER']}>
+            <CheckoutPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/orders"
+        element={
+          <ProtectedRoute allowedRoles={['CUSTOMER']}>
+            <OrderHistoryPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/orders/:orderId/confirmation"
+        element={
+          <ProtectedRoute allowedRoles={['CUSTOMER']}>
+            <OrderConfirmationPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/orders/:orderId"
+        element={
+          <ProtectedRoute allowedRoles={['CUSTOMER']}>
+            <OrderReceiptPage />
           </ProtectedRoute>
         }
       />

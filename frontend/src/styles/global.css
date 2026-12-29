@@ -141,7 +141,11 @@ select {
 }
 
 .qb-app-content--with-cart {
-  padding-bottom: clamp(5.75rem, 11vh, 7rem);
+  padding-bottom: clamp(7rem, 14vh, 8.5rem);
+}
+
+.navbar .nav-link {
+  white-space: nowrap;
 }
 
 .qb-page {

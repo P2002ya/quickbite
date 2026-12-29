@@ -283,6 +283,16 @@ async function handleLogout() {
 
                     <li className="nav-item">
                       <NavLink
+                        to="/orders"
+                        className={getNavLinkClass}
+                        onClick={closeMenu}
+                      >
+                        Orders
+                      </NavLink>
+                    </li>
+
+                    <li className="nav-item">
+                      <NavLink
                         to="/customer"
                         className={getNavLinkClass}
                         onClick={closeMenu}

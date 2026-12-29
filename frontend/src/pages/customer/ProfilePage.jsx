@@ -477,12 +477,12 @@ function ProfilePage() {
                 <ShoppingBag size={15} aria-hidden="true" />
                 <span>Shopping Cart</span>
               </Link>
-              <span
-                className="btn btn-sm btn-outline-secondary disabled d-inline-flex align-items-center gap-1"
-                title="Order history becomes active when transactional checkout launches"
+              <Link
+                to="/orders"
+                className="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1"
               >
-                <span>Orders (Soon)</span>
-              </span>
+                <span>My Orders</span>
+              </Link>
               <span
                 className="btn btn-sm btn-outline-secondary disabled d-inline-flex align-items-center gap-1"
                 title="Saved favorite restaurants will unlock soon"

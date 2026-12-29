@@ -13,7 +13,7 @@ Seven-day target; no additional expenditure. Follow AGENTS.md. Detailed historic
 | 7 | Categories, Food Items & Search | Completed |
 | 8 | Shopping Cart & Intelligent Cart Guardian (+ Phase 8R Recovery) | Completed (`3473387`; manual browser check pending) |
 | 9 | Location Intelligence, Cart Serviceability, Profile, Saved Addresses & Account Recovery (`V4` 9A–9E) | **Completed (`9A–9E`)** |
-| 10 | Transactional Checkout, Payment Simulation & Retry, Instructions Snapshots & Coupons | Pending |
+| 10 | Transactional Checkout, Payment Simulation & Retry, Instructions Snapshots & Coupons | **Implemented locally — browser verified; awaiting acceptance/commit** |
 | 11 | Smart Kitchen Operations & Real-Time Order Intelligence (`READY`, SSE/Polling, Support, Reviews, Reorder) | Pending |
 | 12 | Marketplace Control Center, Governance, Support Resolution & Audit Trail | Pending |
 | 13 | Premium UX, AI Meal Copilot, Optimization, Personalization & Business Intelligence (`13A–13G`) | Pending |

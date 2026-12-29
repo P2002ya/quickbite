@@ -54,11 +54,11 @@ export function AuthProvider({ children }) {
     setLogoutMessage('')
   }
 
-  function updateUserSnapshot(nextUser) {
+  const updateUserSnapshot = useCallback((nextUser) => {
     if (nextUser && isValidUserResponse({ success: true, data: nextUser })) {
       setUser(nextUser)
     }
-  }
+  }, [])
 
   // Restore the existing server-side session
   const restoreSession = useCallback(async () => {

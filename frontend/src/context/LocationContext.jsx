@@ -342,6 +342,23 @@ export function LocationProvider({ children }) {
     loadCustomerAddresses({ applyDefaultIfEmpty: true })
   }, [authLoading, isAuthenticated, isCustomer, user?.id, loadCustomerAddresses])
 
+  const openSelector = useCallback(() => {
+    setSelectorOpen(true)
+  }, [])
+
+  const closeSelector = useCallback(() => {
+    setSelectorOpen(false)
+  }, [])
+
+  const clearLocationNotice = useCallback(() => {
+    setLocationNotice('')
+  }, [])
+
+  const refreshSavedAddresses = useCallback(
+    () => syncSavedAddresses({ applyDefaultIfEmpty: false }),
+    [syncSavedAddresses]
+  )
+
   const hasIncompleteDefaultAddress = savedAddresses.some(
     (addr) => addr.defaultAddress && !addr.deliveryComplete
   )
@@ -359,15 +376,15 @@ export function LocationProvider({ children }) {
         checkingServiceability,
         serviceabilityError,
         locationNotice,
-        clearLocationNotice: () => setLocationNotice(''),
+        clearLocationNotice,
         selectorOpen,
-        openSelector: () => setSelectorOpen(true),
-        closeSelector: () => setSelectorOpen(false),
+        openSelector,
+        closeSelector,
         applyManualLocation,
         selectSavedAddress,
         clearLocation,
         syncSavedAddresses,
-        refreshSavedAddresses: () => syncSavedAddresses({ applyDefaultIfEmpty: false }),
+        refreshSavedAddresses,
       }}
     >
       {children}

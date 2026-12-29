@@ -5,5 +5,6 @@ package com.quickbite.entity;
  */
 public enum PaymentStatus {
     PENDING,
-    SIMULATED_PAID
+    SIMULATED_PAID,
+    SIMULATED_FAILED
 }
